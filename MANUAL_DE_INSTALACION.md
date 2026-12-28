@@ -1,4 +1,4 @@
-# Manual de Instalación — Gemini for Msft v10 (MCP Local para Office)
+# Manual de Instalación — Gemini for Msft v11 (MCP Local para Office)
 
 > **Arquitectura:** 100 % local en `127.0.0.1` · **Coste adicional:** 0 € (usa tu suscripción activa de Google Antigravity, sin claves de API externas) · **Permisos requeridos:** usuario estándar de Windows (cero UAC / sin administrador).
 
@@ -13,7 +13,7 @@
 
 ---
 
-## 2. Contenido del paquete `Gemini-for-Msft-v10-Portable.zip`
+## 2. Contenido del paquete `Gemini-for-Msft-v11-Portable.zip`
 
 | Archivo / Carpeta | Función |
 | :--- | :--- |
@@ -37,12 +37,12 @@
 
 Esta es la vía más rápida y segura: la IA de Antigravity audita requisitos, instala Node.js/`agy` si faltan, ejecuta el instalador y valida cada servicio en vivo.
 
-1. Guarda `Gemini-for-Msft-v10-Portable.zip` en una carpeta de tu PC (por ejemplo, `Descargas`) y descomprímelo (o pásale la ruta del `.zip` directamente a Antigravity).
+1. Guarda `Gemini-for-Msft-v11-Portable.zip` en una carpeta de tu PC (por ejemplo, `Descargas`) y descomprímelo (o pásale la ruta del `.zip` directamente a Antigravity).
 2. Abre **Google Antigravity** y pega el siguiente prompt (también incluido en `PROMPT_PARA_ANTIGRAVITY.txt`):
 
 ```text
-Despliega y configura en mi equipo Windows el complemento local "Gemini for Msft v10"
-a partir del paquete `Gemini-for-Msft-v10-Portable.zip` (indica aquí la ruta donde lo guardaste),
+Despliega y configura en mi equipo Windows el complemento local "Gemini for Msft v11"
+a partir del paquete `Gemini-for-Msft-v11-Portable.zip` (indica aquí la ruta donde lo guardaste),
 siguiendo estrictamente estas reglas:
 
 1. RESTRICCIONES NO NEGOCIABLES:
@@ -78,7 +78,7 @@ siguiendo estrictamente estas reglas:
 
 Si ya tienes **Node.js v18+** y **Antigravity CLI (`agy`)** instalados:
 
-1. Descomprime `Gemini-for-Msft-v10-Portable.zip` en una carpeta temporal.
+1. Descomprime `Gemini-for-Msft-v11-Portable.zip` en una carpeta temporal.
 2. Haz doble clic en **`INSTALAR.bat`**.
 3. Si Windows muestra una ventana emergente de seguridad preguntando si deseas instalar el certificado autofirmado para `localhost` en tu almacén personal de confianza, pulsa **Sí**.
 4. Espera a ver el mensaje verde `INSTALACION COMPLETADA - Gemini for Msft listo`.

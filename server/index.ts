@@ -18,6 +18,7 @@ import { resolveImageFileRequest } from './file-serve.ts'
 import { hasLocalHostHeader } from './host-check.ts'
 import { substituteManifestPort } from './manifest.ts'
 import { handleOpenCodeProxy } from './opencode-proxy.ts'
+import { initPeerCollab } from './peer-collab.ts'
 import { runSetup } from './setup.ts'
 import { handleSharePointCatalog, setManifestDir } from './sharepoint-catalog.ts'
 import { claimDaemonLock, discoverMcpEndpoint, readDaemonEnvFile, runStdioProxy, stopDaemon } from './stdio-proxy.ts'
@@ -809,6 +810,7 @@ function startBridgeServer(onListening?: () => void): void {
     // `--stop-daemon` and discovery stay correct for daemons started outside
     // the wrapper's spawn path. Never clobber a lock held by a live process.
     if (!stdioActive) claimDaemonLock(process.pid)
+    initPeerCollab(pool, BRIDGE_CERT_PATH, BRIDGE_KEY_PATH)
     onListening?.()
 
     // WS-layer watchdog (daemon mode only): every 30s, prove the WebSocket

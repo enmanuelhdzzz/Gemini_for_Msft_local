@@ -9,7 +9,7 @@ $PackageRoot = Split-Path -Parent $PSScriptRoot
 $CatalogGuid = "{7E3F2A11-93C4-4B5D-8E6F-1A2B3C4D5E6F}"
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "  Gemini for Msft v10 - Instalador Portable (100% Local)" -ForegroundColor Cyan
+Write-Host "  Gemini for Msft v11 - Instalador Portable (100% Local)" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 # 1. Locate Node.js (>= 18)
@@ -105,7 +105,7 @@ $daemonEnvPath = Join-Path $stateDir "daemon.env"
 
 $maintPath = Join-Path $stateDir "maintenance.json"
 if (-not (Test-Path $maintPath)) {
-  @{ lastUpdatedAt = (Get-Date).ToUniversalTime().ToString("o"); version = "1.3.0-gemini-for-msft-v10" } |
+  @{ lastUpdatedAt = (Get-Date).ToUniversalTime().ToString("o"); version = "1.3.0-gemini-for-msft-v11" } |
     ConvertTo-Json | Set-Content -Path $maintPath -Encoding UTF8
 }
 Write-Host "[OK] Entorno local configurado en $stateDir (BRIDGE_TLS=1)" -ForegroundColor Green

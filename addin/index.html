@@ -12,7 +12,7 @@
       if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
     } catch (_e) {}
   </script>
-  <link rel="stylesheet" href="agy-ui.css?v=10d">
+  <link rel="stylesheet" href="agy-ui.css?v=11">
 </head>
 <body>
   <header class="topbar">
@@ -23,6 +23,10 @@
       <span id="bridge-url" class="sr-only"></span>
     </div>
     <div class="topbar-actions">
+      <button id="collab-btn" class="btn-icon-top" type="button" title="Colaboración P2P y Outlook Shared with me">
+        <svg class="ui-ico ui-ico-sm" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7.2" cy="7.2" r="2.6"/><path d="M2.8 15.8c.5-2.4 2.2-3.8 4.4-3.8s3.9 1.4 4.4 3.8" stroke-linecap="round"/><circle cx="13.8" cy="8" r="2.1"/><path d="M12.5 12.2c2.1.2 3.7 1.4 4.3 3.6" stroke-linecap="round"/></svg>
+        <span id="collab-dot" class="collab-dot hidden"></span>
+      </button>
       <button id="theme-toggle" class="btn-icon-top" type="button" title="Cambiar a modo oscuro" aria-label="Cambiar tema claro u oscuro">
         <svg class="ui-ico ui-ico-sm" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M16.2 12.6A6.5 6.5 0 0 1 7.4 3.8a6.8 6.8 0 1 0 8.8 8.8z" stroke-linejoin="round"/></svg>
       </button>
@@ -86,6 +90,15 @@
       <span class="context-empty-hint">Sin archivos adjuntos · Arrastra o pulsa «+ Añadir»</span>
     </div>
   </section>
+
+  <!-- Real-time Peer Attachment Alert Banner (shows when peer attaches a PDF/file on a shared doc) -->
+  <div id="peer-alert-banner" class="peer-alert-banner hidden" role="status">
+    <div id="peer-alert-text" class="peer-alert-text"></div>
+    <div class="update-banner-actions">
+      <button id="peer-alert-sync-btn" class="btn-resume-go" type="button">+ Añadir</button>
+      <button id="peer-alert-dismiss-btn" class="btn-banner-close" type="button" title="Ignorar">×</button>
+    </div>
+  </div>
 
   <!-- Auto-resume previous conversation for this saved document -->
   <div id="resume-banner" class="resume-banner hidden" role="status">
@@ -160,6 +173,152 @@
         </button>
       </div>
       <div class="approval-footnote">Gemini pedirá permiso antes de modificar los datos de tu documento.</div>
+    </div>
+  </div>
+
+  <!-- Collaboration & Outlook Shared with me Modal -->
+  <div id="collab-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Colaboración P2P y Outlook Shared with me">
+    <div class="skills-card collab-card">
+      <div class="skills-card-head">
+        <span class="skills-card-title">Colaboración y archivos compartidos</span>
+        <button id="collab-modal-close" class="btn-modal-close" type="button" title="Cerrar">×</button>
+      </div>
+      <div class="history-tabs collab-tabs" role="tablist">
+        <button id="collab-tab-p2p" class="history-tab active" type="button" role="tab" aria-selected="true">Enlace P2P</button>
+        <button id="collab-tab-graph" class="history-tab" type="button" role="tab" aria-selected="false">Outlook · Shared with me</button>
+      </div>
+
+      <!-- Tab 1: P2P Encrypted Pairing + Shared Folders -->
+      <div id="collab-pane-p2p" class="skills-card-body">
+        <div class="collab-row-between">
+          <div>
+            <div class="collab-label">Activar enlace P2P (HTTPS :8793)</div>
+            <div class="collab-sub">Tu puente principal sigue 100 % en 127.0.0.1. El puerto 8793 solo acepta tu clave privada en modo lectura.</div>
+          </div>
+          <label class="switch">
+            <input id="peer-enabled-toggle" type="checkbox">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="collab-status-box">
+          <span id="peer-live-status" class="collab-status-text">Enlace P2P desactivado</span>
+          <button id="peer-test-btn" class="btn-ghost" type="button">Probar</button>
+        </div>
+
+        <div class="collab-field">
+          <label class="collab-label" for="peer-name-input">Tu nombre visible para el par</label>
+          <input id="peer-name-input" class="skill-input" type="text" placeholder="Ej.: Enmanuel">
+        </div>
+
+        <div class="collab-field">
+          <label class="collab-label">Tus direcciones P2P (pásale la de Tailscale o LAN)</label>
+          <div id="peer-local-urls" class="collab-urls-box">Activa el enlace P2P para ver tus direcciones.</div>
+        </div>
+
+        <div class="collab-field">
+          <label class="collab-label" for="peer-key-input">Clave privada compartida (misma en ambos PCs)</label>
+          <div class="skill-form-row">
+            <input id="peer-key-input" class="skill-input" type="text" placeholder="Pulsa Generar o pega la clave recibida">
+            <button id="peer-gen-key-btn" class="btn-ghost" type="button">Generar</button>
+            <button id="peer-copy-key-btn" class="btn-ghost" type="button">Copiar</button>
+          </div>
+        </div>
+
+        <div class="collab-field">
+          <label class="collab-label" for="peer-url-input">URL del equipo de la otra persona</label>
+          <input id="peer-url-input" class="skill-input" type="text" placeholder="https://100.x.y.z:8793 (Tailscale o IP LAN)">
+        </div>
+
+        <div class="collab-field">
+          <label class="collab-label">Carpetas compartidas autorizadas (OneDrive / compartidas)</label>
+          <div class="collab-sub">Solo los archivos dentro de estas carpetas (o en Shared with me) serán visibles para tu par.</div>
+          <div class="skill-form-row">
+            <input id="peer-folder-input" class="skill-input" type="text" placeholder="C:\Users\...\OneDrive\CarpetaCompartida">
+            <button id="peer-add-folder-btn" class="btn-ghost" type="button">+ Añadir</button>
+          </div>
+          <div id="peer-folders-list" class="collab-chip-list"></div>
+        </div>
+
+        <div class="collab-row-between">
+          <div>
+            <div class="collab-label">Sincronizar automáticamente adjuntos (PDFs) del par</div>
+            <div class="collab-sub">Si está desactivado, te aparecerá un aviso para aceptarlos en 1 clic.</div>
+          </div>
+          <label class="switch">
+            <input id="peer-autosync-toggle" type="checkbox">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="skill-form-actions">
+          <span id="peer-save-msg" class="skill-form-msg hidden"></span>
+          <button id="peer-save-btn" class="btn-send" type="button">Guardar configuración</button>
+        </div>
+
+        <div class="skills-section-label">Archivos y adjuntos disponibles en el equipo del par</div>
+        <div id="peer-remote-items" class="skills-manage-list">
+          <div class="context-empty-hint">Sin conexión activa con un par.</div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Outlook / OneDrive Shared with me (Microsoft Graph Device Code Flow) -->
+      <div id="collab-pane-graph" class="skills-card-body hidden">
+        <div class="collab-status-box">
+          <span id="graph-status-text" class="collab-status-text">Outlook / OneDrive no conectado</span>
+          <button id="graph-disconnect-btn" class="btn-ghost hidden" type="button">Desconectar</button>
+        </div>
+
+        <div class="collab-field">
+          <label class="collab-label" for="graph-client-id">Client ID (App pública en Microsoft Entra ID)</label>
+          <div class="skill-form-row">
+            <input id="graph-client-id" class="skill-input" type="text" placeholder="00000000-0000-0000-0000-000000000000">
+            <input id="graph-tenant-id" class="skill-input" type="text" value="common" style="max-width:95px;" title="Tenant ID (deja 'common' para cuentas personales Outlook/M365)">
+          </div>
+          <details class="collab-help">
+            <summary>Cómo obtener tu Client ID gratuito (1 minuto)</summary>
+            <ol>
+              <li>Entra en <code>entra.microsoft.com</code> → Registros de aplicaciones → Nuevo registro.</li>
+              <li>Elige «Cuentas en cualquier directorio organizativo y cuentas personales de Microsoft».</li>
+              <li>En <strong>Autenticación</strong> activa <em>«Permitir flujos de cliente público» = Sí</em> y añade permiso delegado <code>Files.Read.All</code> y <code>User.Read</code>.</li>
+              <li>Copia el <strong>Id. de aplicación (cliente)</strong> aquí arriba (no requiere secreto).</li>
+            </ol>
+          </details>
+        </div>
+
+        <div class="skill-form-actions">
+          <button id="graph-connect-btn" class="btn-send" type="button">Conectar Outlook / OneDrive</button>
+          <button id="graph-refresh-btn" class="btn-ghost hidden" type="button">Actualizar lista</button>
+        </div>
+
+        <div id="graph-device-box" class="collab-device-box hidden">
+          <div class="collab-label">Código de verificación Microsoft</div>
+          <div id="graph-device-code" class="collab-device-code"></div>
+          <div id="graph-device-msg" class="collab-sub"></div>
+          <div class="skill-form-actions">
+            <a id="graph-device-link" class="btn-ghost" href="https://microsoft.com/devicelogin" target="_blank" rel="noopener">Abrir devicelogin ↗</a>
+            <button id="graph-poll-btn" class="btn-send" type="button">Ya inicié sesión</button>
+          </div>
+        </div>
+
+        <div id="graph-msg" class="skill-form-msg hidden"></div>
+
+        <div class="collab-row-between">
+          <div>
+            <div class="collab-label">Usar «Shared with me» como filtro del enlace P2P</div>
+            <div class="collab-sub">Comparte automáticamente en P2P solo archivos presentes en tu bandeja Shared with me.</div>
+          </div>
+          <label class="switch">
+            <input id="peer-graphfilter-toggle" type="checkbox" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="skills-section-label">Compartido conmigo (Outlook / OneDrive)</div>
+        <div id="graph-shared-list" class="skills-manage-list">
+          <div class="context-empty-hint">Conecta tu cuenta Outlook/M365 para ver los archivos compartidos contigo.</div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -450,6 +609,6 @@
   <script src="vendor/markdown-it-14.3.3.min.js"></script>
   <script src="markdown.js?v=65"></script>
   <script src="app.js?v=70"></script>
-  <script src="agy-ui.js?v=10d"></script>
+  <script src="agy-ui.js?v=11"></script>
 </body>
 </html>

@@ -1,63 +1,25 @@
-# Manual de Uso y Guía de Servicio — Gemini for Msft v10
+# Manual de Uso y Mini-Tutorial — Gemini for Msft v11
 
-**Gemini for Msft** integra un asistente de IA completo directamente en el panel lateral de **Microsoft Word**, **Microsoft Excel** y **Microsoft PowerPoint**, ejecutando todas las operaciones en memoria mediante `Office.js` sobre un puente 100 % local (`127.0.0.1`) conectado a tu suscripción de **Google Antigravity**.
-
----
-
-## 1. Principios de funcionamiento y garantías del servicio
-
-- **Edición en vivo y reversible:** todos los cambios se aplican directamente en memoria sobre el documento abierto. Puedes deshacer cualquier modificación con **`Ctrl + Z`** o revisarla visualmente con el **Control de cambios (Track Changes)** nativo de Word antes de guardar en disco.
-- **Cero APIs externas y cero costes extra:** el asistente utiliza exclusivamente los modelos y cuotas incluidos en tu sesión autenticada de Google Antigravity (`agy`).
-- **Privacidad y almacenamiento local:** el puente solo escucha en `127.0.0.1`. Tus conversaciones, adjuntos, skills personalizadas e instrucciones fijas se guardan en formato JSON legible dentro de `%USERPROFILE%\.office-live-mcp\`.
-- **Optimización de contexto:** el agente opera mediante llamadas a herramientas MCP sobre rangos, párrafos, tablas o selecciones concretas en lugar de volcar documentos completos innecesariamente.
+**Gemini for Msft** es una alternativa libre y local estilo **Claude for Microsoft 365**, pensada para trabajar directamente desde el panel lateral de **Microsoft Word**, **Microsoft Excel** y **Microsoft PowerPoint** usando tu cuenta de **Google Antigravity** (sin claves de API externas ni costes extra).
 
 ---
 
-## 2. Mapa de la interfaz
+## 1. Principios de funcionamiento y garantías
 
-De arriba abajo, el panel lateral se organiza en cinco zonas:
-
-1. **Barra superior:**
-   - **Indicador de estado (`Connected`):** confirma conexión activa con el puente local HTTPS.
-   - **Tema claro / oscuro (luna / sol):** cambia toda la interfaz entre blanco y negro y sincroniza tu preferencia entre Word, Excel y PowerPoint.
-   - **Archivos conectados (píldora con contador verde):** muestra los archivos abiertos en segundo plano en Office (disponibles para lectura) y los archivos locales adjuntados.
-   - **Historial:** abre el historial dual (`Este documento` / `Todas`) con edición inline de títulos.
-   - **`+ Nuevo`:** inicia una nueva conversación limpia.
-2. **Barra de Contexto (`Contexto (N)`):** siempre visible en la parte superior para ver de un vistazo qué documentos externos están alimentando la conversación:
-   - Etiqueta verde **`Abierto`**: otros archivos de Word, Excel o PowerPoint abiertos en ese momento en segundo plano.
-   - Etiqueta azul **`Adjunto`**: archivos locales subidos desde tu PC (`.md` de NotebookLM, PDFs, Word, Excel, CSV, imágenes, etc.).
-3. **Área de conversación / Pantalla de bienvenida:**
-   - Al abrir una conversación nueva, muestra automáticamente las **6 skills destacadas adaptadas a la app abierta** (Word, Excel o PowerPoint).
-   - En cada respuesta del asistente verás: las herramientas MCP ejecutadas, **citas clicables** que navegan al documento, botón **Copiar**, botón **Informe para Antigravity** y la **etiqueta del modelo real** que ejecutó ese turno.
-4. **Zona de selección activa (`@Selección` / `@Quote`):** aparece automáticamente en cuanto seleccionas texto, párrafos, celdas, tablas, imágenes o rangos de Excel en el documento.
-5. **Compositor redimensionable:**
-   - **Tirador superior arrastrable:** arrastra arriba o abajo para ampliar el cuadro de escritura cuanto necesites (doble clic para alternar tamaño).
-   - **Barra de herramientas inferior:** Adjuntar archivo (clip), Skills (`/`), Dictado por voz (micrófono), Permisos e instrucciones (escudo) y Selector de modelo interactivo.
+- **Edición en vivo y trazable (`Office.js`):** todos los cambios ocurren en memoria sobre el documento abierto. Puedes deshacer cualquier edición con **`Ctrl + Z`** o revisarla visualmente con el **Control de cambios (*Track Changes*)** nativo de Word antes de guardar.
+- **Cero APIs externas:** utiliza exclusivamente los modelos y cuotas incluidos en tu cuenta de **Google Antigravity** (`agy`).
+- **Privacidad local por defecto:** el puente principal escucha únicamente en `127.0.0.1` (`8791` y `8792`). Si activas la **colaboración P2P**, se abre un puerto HTTPS cifrado independiente (`:8793`) en **modo estrictamente solo lectura** protegido por clave privada compartida.
 
 ---
 
-## 3. Selector de modelos, cuotas reales y mantenimiento semanal
+## 2. Cómo funciona en Word, Excel y PowerPoint (Tutorial visual)
 
-### 3.1 Selección real de modelo y esfuerzo
-Pulsa el selector de modelo (esquina inferior izquierda del compositor) para elegir familia y nivel de razonamiento (*Bajo*, *Medio*, *Alto*, *Muy alto*):
+### Paso 1 — Abrir el panel y empezar con las 97 Skills adaptadas
+Abre Word, Excel o PowerPoint y pulsa **Gemini for Msft** en la pestaña **Inicio**. El panel detecta automáticamente la aplicación y muestra sus **6 skills destacadas**:
 
-- **Bloque Gemini Models:** Gemini Neon (por defecto *Bajo*, rápido y económico en cuota), Gemini Carbon, Gemini Helium, Gemini Hydrogen y Orchestrator.
-- **Bloque Claude and GPT models:** Claude Opus 5.5 y Claude Sonnet 5.5.
+![Gemini for Msft en Microsoft Word](./docs/01-word-panel.jpg)
 
-Cada cambio se pasa en vivo mediante `--model` a Antigravity CLI, incluso a mitad de una conversación, consumiendo recursos únicamente del bloque de cuota correspondiente. Puedes comprobar el modelo exacto usado en la etiqueta situada al pie de cada respuesta.
-
-### 3.2 Monitor de cuota (`Ver uso`)
-Dentro del selector de modelo → **Ver uso** puedes consultar en vivo tus anillos de cuota restante (**5h limit** y **Weekly limit**) separados por bloque (`Gemini Models` y `Claude and GPT models`), el tiempo hasta el reinicio, los tokens procesados en la sesión y un acceso directo para abrir Google Antigravity.
-
-### 3.3 Mantenimiento y actualización semanal (`Mantenimiento MCP`)
-El complemento lleva un contador exacto de **días y horas** desde la última revisión del MCP. Al superar 7 días aparece un aviso discreto recomendando actualizar. Con un clic en **Actualizar y optimizar en Antigravity**, copia al portapapeles un prompt maestro de mantenimiento (sincroniza modelos nuevos, limpia cachés WEF, adjuntos antiguos y logs) y abre Antigravity para que solo tengas que pegar (`Ctrl + V`) y ejecutar.
-
----
-
-## 4. Sistema de Skills (97 integradas + Multi-Skill + `/` en cualquier parte)
-
-### 4.1 Skills de inicio automáticas por aplicación
-Al abrir el panel, las 6 píldoras iniciales se adaptan automáticamente a la aplicación en la que trabajas:
+![Gemini for Msft en Microsoft Excel](./docs/02-excel-panel.png)
 
 | Microsoft Word | Microsoft Excel | Microsoft PowerPoint |
 | :--- | :--- | :--- |
@@ -68,80 +30,90 @@ Al abrir el panel, las 6 píldoras iniciales se adaptan automáticamente a la ap
 | `/industry-overview` (síntesis sectorial) | `/three-statement` (3 estados + cuadres) | `/dev-slides` (deck técnico) |
 | `/storylining` (estructura narrativa) | `/cashflow-13w` (tesorería 13 semanas) | `/md-slides` (Markdown a slides) |
 
-Además dispones de **97 skills integradas** organizadas en 14 categorías (Documentos, Hojas de cálculo, Presentaciones, Finanzas, Legal y contratos, PDF y extracción, Investigación, Comunicación, RRHH, Ventas y marketing, Visualización, Plantillas y conversión, Flujos y MCP), incluyendo `/work-comments`, `/opex-review` y `/explain-formulas`.
-
-### 4.2 Autocompletado `/` en cualquier punto del prompt y combinación Multi-Skill
-No hace falta escribir una skill solo al principio del mensaje:
-- Escribe **`/`** en **cualquier lugar** de la frase (después de un espacio o puntuación; no se activa con URLs ni fechas) para abrir el autocompletado instantáneo.
-- Filtra escribiendo parte del nombre o tema, muévete con `↑`/`↓` y pulsa **`Enter`**, **`Tab`** o clic para insertar el comando en el cursor sin enviar todavía el mensaje.
-- **Combina varias skills en una sola instrucción**, por ejemplo:
-  > `/check-doc y además aplica /copy-edit únicamente al párrafo 3`
-  > `/audit-ledger en la hoja Datos y luego /variance-commentary en el resumen`
-- Una barra sobre el cuadro de texto confirmará en tiempo real todas las skills detectadas (`Skills activas (2): ...`), y el modelo ejecutará todas respetando el alcance exacto indicado para cada una.
-
-### 4.3 Crear tus propias skills
-Pulsa el botón **`/` → Gestionar** (o el enlace inferior de la pantalla inicial) para buscar entre las 97 skills o crear tus propias `/mi-skill` personalizadas (guardadas en `%USERPROFILE%\.office-live-mcp\skills.json`). También puedes escribir una idea breve y pulsar **Redactar borrador** para que Gemini formule el prompt reutilizable por ti.
+- **Versatilidad total (97 skills de GitHub + propias):** pulsa **`Explorar las 97 skills y crear propias`** o el botón **`/`** para acceder a las 14 categorías (Documentos, Hojas de cálculo, Presentaciones, Finanzas, Legal y contratos, PDF y extracción, Investigación, Comunicación, RRHH, Ventas, Visualización, Plantillas y Flujos) e incluso redactar y guardar tus propias skills `/mi-skill`.
+- **Autocompletado `/` en cualquier parte y Multi-Skill:** puedes escribir `/` en medio de cualquier frase y combinar varias skills en un mismo prompt, por ejemplo:
+  - `/check-doc y además aplica /copy-edit solo al párrafo 3`
+  - `/audit-ledger en Datos y luego /variance-commentary en el resumen`
 
 ---
 
-## 5. Interacción bidireccional con el documento
+### Paso 2 — Elegir versión de Gemini / Claude, ver cuota y mantener el MCP al día (cada 7 días)
+Pulsa el selector de modelo (esquina inferior izquierda) para elegir familia y nivel de razonamiento (*Bajo*, *Medio*, *Alto*, *Muy alto*):
 
-### 5.1 Selección en vivo (`@Selección` y `@Quote`)
-En cuanto seleccionas cualquier elemento en el documento, el panel lo detecta en vivo:
-- **En Word:** carácter, palabra, fragmento, párrafo completo, celda de tabla o imagen (incluyendo dimensiones y tipografía actual).
-- **En Excel:** celda con su valor y fórmula (`12450 (=SUM(B2:B10))`) o rango completo con pestaña, dimensiones y fórmulas.
+![Selector de modelos, cuota y Mantenimiento MCP](./docs/03-modelos-mantenimiento.png)
 
-Pulsa **`+ Fijar`** para congelar esa cita como `@Quote 1`, seleccionar otra zona y combinar varias citas en una misma orden (por ejemplo: *«Compara @Quote 1 con @Selección y unifica el tono»*). Pulsa `×` si prefieres ignorar la selección actual en ese mensaje.
-
-### 5.2 Citas clicables que navegan al documento
-Cuando Gemini cita una ubicación exacta en su respuesta:
-- En Word: **`Párrafo #N`** → al hacer clic, Word selecciona y desplaza la vista directamente a ese párrafo.
-- En Excel: **`Hoja1!C42`** o **`'P&L 2026'!B12:E20`** → al hacer clic, Excel activa esa pestaña y selecciona el rango exacto.
+- **Cambio real de modelo en vivo:** soporta **Gemini Neon**, **Gemini Carbon**, **Gemini Helium**, **Gemini Hydrogen**, **Orchestrator**, **Claude Opus 5.5** y **Claude Sonnet 5.5**. Cada respuesta muestra al pie una etiqueta con el modelo exacto ejecutado.
+- **Ver uso:** muestra tus anillos de cuota restante (**5h limit** y **Weekly limit**) separados entre *Gemini Models* y *Claude and GPT models*.
+- **Mantenimiento MCP semanal automático (7 días):**
+  - El panel cuenta en vivo cuántos días y horas llevas sin actualizar (ej. `Hace 2 d 7 h`).
+  - Al superar **7 días**, aparece un aviso automático recomendando actualizar.
+  - Al pulsar **Mantenimiento MCP → Actualizar y optimizar en Antigravity**, copia automáticamente el prompt maestro de actualización y abre Google Antigravity para sincronizar nuevos modelos, formatos y limpiar cachés antiguas.
 
 ---
 
-## 6. Seguridad de edición, Control de cambios y trabajo multiarchivo
+### Paso 3 — Permisos totales o parciales, Track Changes e instrucciones persistentes
+Pulsa el icono de **escudo** junto al compositor para configurar tu nivel de control:
 
-Abre el menú del **icono de escudo** junto al compositor para configurar:
+![Control de permisos, archivos abiertos e instrucciones persistentes](./docs/04-permisos-multiarchivo.png)
 
-1. **Política de edición:**
-   - **Pedir permiso antes de editar (por defecto):** antes de ejecutar cualquier modificación en tu documento, aparece un diálogo listando las operaciones pendientes con atajos de teclado (`Enter` = Permitir una vez, `Ctrl + Enter` = Permitir siempre, `Esc` = Denegar).
-   - **Aceptar todas las ediciones:** aplica cambios normales sin interrupción.
-2. **Alerta roja de pérdida de datos (`Posible pérdida de datos`):** si cualquier operación implica borrar párrafos, filas, columnas, tablas, hojas, imágenes o limpiar rangos, el diálogo muestra siempre un recuadro rojo de advertencia y solicita confirmación explícita.
-3. **Control de cambios nativo en Word (Track Changes):** puedes elegir *Preguntar*, *Siempre ON* o *Desactivado* para que todas las ediciones en Word queden marcadas en *Revisar → Control de cambios* y puedas aceptarlas o rechazarlas una a una.
-4. **Trabajo entre archivos abiertos (`Trabajar entre archivos abiertos`):**
-   - Permite a Gemini **leer** otros libros de Excel o documentos de Word que tengas abiertos en segundo plano (por ejemplo, leer cifras de un Excel y redactar el resumen en tu Word).
-   - **Bloqueo de seguridad de escritura:** por diseño solo edita el documento activo donde estás chateando. Si una operación intentara modificar otro archivo abierto, aparece un **aviso multiarchivo** solicitando autorización expresa.
-5. **Instrucciones persistentes por aplicación:** guarda reglas fijas separadas para Word, Excel y PowerPoint (por ejemplo: *«Usa español neutro, citas APA 7 e interlineado 1.5»* en Word, o *«Separador de miles, moneda EUR, entradas en azul y fórmulas en negro»* en Excel). Se aplican automáticamente en todas las conversaciones de esa app.
+1. **Permisos parciales o totales:**
+   - **Pedir permiso antes de editar (parcial, por defecto):** antes de tocar el documento, te muestra cada cambio pendiente (`Enter` = Permitir una vez, `Ctrl + Enter` = Permitir siempre, `Esc` = Denegar) y muestra una **alerta roja de posible pérdida de datos** si una operación va a eliminar contenido.
+   - **Aceptar todas las ediciones (total):** aplica los cambios directamente sin preguntar en cada paso.
+2. **Trazabilidad en Word (`Control de cambios / Track Changes`):** elige *Preguntar*, *Siempre ON* o *Desactivado* para que todas las modificaciones de Gemini en Word queden registradas en *Revisar → Control de cambios* y puedas aceptarlas o rechazarlas una por una.
+3. **Trabajo entre archivos abiertos:** permite a Gemini leer otros documentos de Word o libros de Excel abiertos en segundo plano (puedes ver en la captura `Gemini for Word · 1 abierto` y `Gemini for Excel · 1 abierto`), manteniendo bloqueada la escritura al documento activo con aviso si una orden cruza archivos.
+4. **Instrucciones persistentes por aplicación:** guarda preferencias permanentes distintas para Word, Excel y PowerPoint (ej. normas APA 7 en Word o entradas en azul / fórmulas en negro en Excel).
 
 ---
 
-## 7. Documentos de contexto, historial dual y dictado
-
-### 7.1 Adjuntar archivos de contexto
-Arrastra y suelta archivos sobre el panel lateral o pulsa **`+ Añadir`** / icono de clip (hasta 25 MB por archivo):
-- Compatible con `.md` (por ejemplo, notas exportadas de NotebookLM), `.pdf`, `.docx`, `.xlsx`, `.csv`, `.txt`, `.json`, `.tex`, `.bib` e imágenes (`.png`, `.jpg`, `.webp`).
-- Los archivos adjuntos permanecen activos durante toda la conversación y aparecen en la barra superior **Contexto (N)**. Si adjuntas una imagen, puedes pedir a Gemini que la inserte directamente en tu documento de Word.
-
-### 7.2 Historial dual (`Este documento` y `Todas`) + títulos editables
-- **`Este documento`:** filtra solo las conversaciones asociadas al archivo que tienes abierto. Además, al reabrir un documento guardado con el que ya trabajaste, aparecerá un banner superior para **Continuar** esa conversación en un clic.
-- **`Todas`:** muestra tu historial completo de Word, Excel y PowerPoint con etiqueta de app y nombre de archivo.
-- **Renombrar conversaciones:** pulsa el icono de lápiz en cualquier fila del historial para darle un título descriptivo (`Enter` guarda, `Esc` cancela).
-
-### 7.3 Dictado por voz
-Pulsa el icono de **micrófono** en la barra del compositor para dictar tu mensaje en español (`es-ES`). Si el motor WebView2 de tu instalación de Office bloquea el micrófono, puedes usar directamente el dictado nativo de Windows (**`Win + H`**) sobre el cuadro de texto.
+### Paso 4 — Historial dual (`Este documento` y `Todas`) + Modo claro / oscuro
+- **Historial dual y reutilizable entre Word y Excel:** pulsa **Historial** en la barra superior para cambiar entre:
+  - **`Este documento`:** solo las conversaciones vinculadas al archivo abierto (y banner automático de *Continuar* al reabrir un archivo guardado).
+  - **`Todas`:** todas tus conversaciones de Word, Excel y PowerPoint con **títulos editables** (icono de lápiz). Así puedes abrir en Word una conversación que empezaste en un Excel (y viceversa) para aprovechar el mismo contexto y conclusiones sin repetir prompts.
+- **Modo claro / Modo oscuro:** pulsa el icono de **luna / sol** en la barra superior para alternar toda la interfaz entre blanco y negro de forma sincronizada entre Word, Excel y PowerPoint.
 
 ---
 
-## 8. Dónde consultar y respaldar tus datos locales
+### Paso 5 — Selección bidireccional `@Selección`, citas clicables y adjuntos
+- **Selección en vivo (`@Selección` / `@Quote`):** selecciona texto, párrafos, celdas, tablas, imágenes o rangos/fórmulas de Excel para que aparezcan en el compositor. Pulsa **`+ Fijar`** si quieres combinar varias citas en un solo prompt.
+- **Citas clicables:** haz clic sobre `Párrafo #N` (Word) o `'Hoja'!C42` (Excel) en las respuestas para navegar directamente a ese punto.
+- **Adjuntos y barra `Contexto (N)`:** arrastra `.md` (por ejemplo, de NotebookLM), PDFs, Word, Excel, CSV o imágenes; permanecen visibles arriba diferenciados como **`Abierto`**, **`Remoto`** o **`Adjunto`**.
+- **Compositor ampliable y voz:** arrastra la barra superior del cuadro de texto para ampliarlo o usa el micrófono (`es-ES` / `Win + H`).
 
-Todos tus datos permanecen exclusivamente en tu equipo bajo `%USERPROFILE%\.office-live-mcp\`:
+---
+
+## 3. Espacio colaborativo (P2P cifrado + Outlook *Shared with me*)
+
+Pulsa el **icono de dos personas** en la barra superior derecha para abrir el espacio colaborativo y trabajar en equipo **sin tener que enviarse versiones y PDFs por correo o WhatsApp**:
+
+![Panel de Colaboración P2P y Outlook Shared with me](./docs/05-colaboracion-p2p.png)
+
+### 3.1 Enlace P2P cifrado y en modo solo lectura (sin sobrescribir nunca al equipo amigo)
+1. **Conexión privada entre equipos:** si estáis en la misma Wi-Fi usad la IP local mostrada en *Tus direcciones P2P*; si estáis en casas distintas, conectad los dos PCs gratis con **Tailscale** (cifrado WireGuard, sin abrir puertos en el router).
+2. **Clave privada compartida:** activa **Activar enlace P2P (HTTPS :8793)**, pulsa **Generar** y **Copiar**, y comparte esa clave junto con tu URL (`https://100.x.y.z:8793`) con la otra persona. Ambos introducís la misma clave y la URL del otro equipo.
+3. **Filtro estricto de carpetas compartidas:** añade en **Carpetas compartidas autorizadas** vuestra carpeta compartida de OneDrive (añadida en Windows con *«Agregar acceso directo a Mis archivos»*). Todo documento fuera de esas carpetas permanece 100 % privado e invisible. También puedes alternar **Compartido / Privado** archivo por archivo dentro de *Archivos conectados*.
+4. **Sacar datos de los Excel/Word abiertos del otro sin abrirlos tú:** los documentos autorizados abiertos en el equipo amigo aparecen en tu barra **Contexto** como **`Remoto · <Nombre>`** y se suman al contador total. Al pulsar uno, tu Gemini obtiene una instantánea en **modo estrictamente solo lectura** (nunca puede escribir ni sobrescribir nada en el PC de la otra persona).
+5. **Avisos en tiempo real cuando el par adjunta un PDF:** si tu compañero adjunta un PDF en un documento compartido, te salta un banner en vivo indicando **quién adjuntó qué PDF y en qué documento**, con botón **`+ Añadir`** (o sincronización automática).
+6. **Cuentas independientes:** cada persona usa su propia cuenta y cuota de Google Antigravity.
+
+### 3.2 Outlook / OneDrive *Shared with me* (Microsoft Graph)
+En la pestaña **Outlook · Shared with me**:
+1. Introduce tu **Client ID** gratuito de aplicación pública de Microsoft Entra ID (guía de 4 pasos integrada en el panel, sin secretos) y pulsa **Conectar Outlook / OneDrive**.
+2. Introduce el código en `https://microsoft.com/devicelogin` y pulsa **Ya inicié sesión**.
+3. Verás tu lista real de **Compartido conmigo**, podrás pulsar **`+ Cargar`** para traer cualquier archivo al chat sin abrirlo y usar esa lista como filtro automático para tu enlace P2P.
+
+---
+
+## 4. Dónde se guardan tus datos locales
+
+Todos tus archivos y ajustes se almacenan en local bajo `%USERPROFILE%\.office-live-mcp\`:
 
 | Ruta local | Contenido |
 | :--- | :--- |
-| `%USERPROFILE%\.office-live-mcp\chats.json` | Historial completo de conversaciones, títulos, citas y enlaces a documentos. |
-| `%USERPROFILE%\.office-live-mcp\attachments\` | Copias locales de los archivos adjuntados a tus chats. |
+| `%USERPROFILE%\.office-live-mcp\chats.json` | Historial dual (títulos, mensajes, citas y enlace a documentos). |
+| `%USERPROFILE%\.office-live-mcp\attachments\` | Adjuntos locales, sincronizados del par y descargados de OneDrive. |
 | `%USERPROFILE%\.office-live-mcp\skills.json` | Tus skills personalizadas (`/mi-skill`). |
 | `%USERPROFILE%\.office-live-mcp\instructions.json` | Instrucciones persistentes separadas por Word, Excel y PowerPoint. |
-| `%USERPROFILE%\.office-live-mcp\maintenance.json` | Fecha de la última actualización/mantenimiento semanal del MCP. |
-| `%USERPROFILE%\.gemini\antigravity\brain\` | Registro interno de sesiones del motor Antigravity. |
+| `%USERPROFILE%\.office-live-mcp\peer-config.json` | Configuración del enlace P2P (clave compartida, URL y carpetas compartidas). |
+| `%USERPROFILE%\.office-live-mcp\ms-graph-token.json` | Sesión local de Microsoft Graph (solo si conectas Outlook *Shared with me*). |
+| `%USERPROFILE%\.office-live-mcp\maintenance.json` | Contador de la última actualización semanal (7 días). |
+| `%USERPROFILE%\.gemini\antigravity\brain\` | Registro interno de sesiones de Google Antigravity. |

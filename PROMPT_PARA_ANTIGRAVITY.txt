@@ -2,11 +2,11 @@ PROMPT MAESTRO PARA GOOGLE ANTIGRAVITY (INSTALACIÓN AUTOMÁTICA EN OTRO ORDENAD
 ===================================================================================
 
 Copia y pega este texto en Google Antigravity junto con el archivo
-Gemini-for-Msft-v10-Portable.zip (o tras descomprimirlo):
+Gemini-for-Msft-v11-Portable.zip (o tras descomprimirlo):
 
 -----------------------------------------------------------------------------------
-Despliega y configura en mi equipo Windows el complemento local "Gemini for Msft v10"
-a partir del paquete adjunto/descomprimido `Gemini-for-Msft-v10-Portable.zip`,
+Despliega y configura en mi equipo Windows el complemento local "Gemini for Msft v11"
+a partir del paquete adjunto/descomprimido `Gemini-for-Msft-v11-Portable.zip`,
 siguiendo estrictamente estas reglas:
 
 1. RESTRICCIONES NO NEGOCIABLES:
@@ -23,7 +23,7 @@ siguiendo estrictamente estas reglas:
       - Si falta `node`, descarga el zip oficial de Node.js win-x64 en
         `%LOCALAPPDATA%\Programs\nodejs` y añádelo al `PATH` de usuario (sin UAC).
       - Si falta `agy`, instala Antigravity CLI y comprueba que responde `agy models`.
-   b) Descomprime `Gemini-for-Msft-v10-Portable.zip` en una carpeta temporal y ejecuta:
+   b) Descomprime `Gemini-for-Msft-v11-Portable.zip` y ejecuta:
       `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "<ruta>\scripts\install-portable.ps1"`
       (esto instala el ejecutable autocontenido en `C:\Tools\office-live-mcp`,
       genera y confía un certificado TLS local de 10 años para mi equipo, registra el

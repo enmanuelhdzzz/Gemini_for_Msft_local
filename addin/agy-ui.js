@@ -116,6 +116,10 @@
     crossFileEnabled: true,
     skills: [],
     openFiles: [],
+    peerOpenFiles: [],
+    collabStatus: null,
+    activePeerNotif: null,
+    autoSyncedIds: {},
     slashOpen: false,
     slashMatches: [],
     slashIndex: 0,
@@ -156,6 +160,41 @@
   var historyDocHint = document.getElementById('history-doc-hint')
   var historyListEl = document.getElementById('history-list')
   var themeToggleBtn = document.getElementById('theme-toggle')
+  var collabBtn = document.getElementById('collab-btn')
+  var collabDot = document.getElementById('collab-dot')
+  var collabModal = document.getElementById('collab-modal')
+  var collabTabP2p = document.getElementById('collab-tab-p2p')
+  var collabTabGraph = document.getElementById('collab-tab-graph')
+  var collabPaneP2p = document.getElementById('collab-pane-p2p')
+  var collabPaneGraph = document.getElementById('collab-pane-graph')
+  var peerAlertBanner = document.getElementById('peer-alert-banner')
+  var peerAlertText = document.getElementById('peer-alert-text')
+  var peerAlertSyncBtn = document.getElementById('peer-alert-sync-btn')
+  var peerAlertDismissBtn = document.getElementById('peer-alert-dismiss-btn')
+  var peerEnabledToggle = document.getElementById('peer-enabled-toggle')
+  var peerLiveStatus = document.getElementById('peer-live-status')
+  var peerNameInput = document.getElementById('peer-name-input')
+  var peerLocalUrls = document.getElementById('peer-local-urls')
+  var peerKeyInput = document.getElementById('peer-key-input')
+  var peerUrlInput = document.getElementById('peer-url-input')
+  var peerFolderInput = document.getElementById('peer-folder-input')
+  var peerFoldersList = document.getElementById('peer-folders-list')
+  var peerAutosyncToggle = document.getElementById('peer-autosync-toggle')
+  var peerGraphFilterToggle = document.getElementById('peer-graphfilter-toggle')
+  var peerSaveMsg = document.getElementById('peer-save-msg')
+  var peerRemoteItems = document.getElementById('peer-remote-items')
+  var graphStatusText = document.getElementById('graph-status-text')
+  var graphDisconnectBtn = document.getElementById('graph-disconnect-btn')
+  var graphClientIdInput = document.getElementById('graph-client-id')
+  var graphTenantIdInput = document.getElementById('graph-tenant-id')
+  var graphConnectBtn = document.getElementById('graph-connect-btn')
+  var graphRefreshBtn = document.getElementById('graph-refresh-btn')
+  var graphDeviceBox = document.getElementById('graph-device-box')
+  var graphDeviceCode = document.getElementById('graph-device-code')
+  var graphDeviceMsg = document.getElementById('graph-device-msg')
+  var graphDeviceLink = document.getElementById('graph-device-link')
+  var graphMsg = document.getElementById('graph-msg')
+  var graphSharedList = document.getElementById('graph-shared-list')
 
   var connectedBtn = document.getElementById('connected-files-btn')
   var connectedCountEl = document.getElementById('connected-files-count')
@@ -376,16 +415,18 @@
 
   function renderConnectedDrawer() {
     var openAll = state.openFiles || []
+    var peerOpen = state.peerOpenFiles || []
     var bgOpen = backgroundOpenFiles()
     var myId = window.__OFFICE_DOC_ID__ || ''
-    var totalCount = openAll.length + state.attachments.length
+    var peerModeOn = Boolean(state.collabStatus && state.collabStatus.config && state.collabStatus.config.enabled)
+    var totalCount = openAll.length + peerOpen.length + state.attachments.length
     connectedCountEl.textContent = String(Math.max(1, totalCount))
 
     connectedListEl.innerHTML = ''
 
     var openHeader = document.createElement('div')
     openHeader.className = 'connected-group-label'
-    openHeader.textContent = 'Abiertos en Office (' + openAll.length + ')'
+    openHeader.textContent = 'Abiertos en tu Office (' + openAll.length + ')'
     connectedListEl.appendChild(openHeader)
 
     if (!openAll.length) {
@@ -406,20 +447,69 @@
           '<span class="connected-item-name" title="' +
           (f.filePath || f.id) +
           '"></span>' +
-          '</span>' +
-          '<span class="source-badge ' +
-          (isCurrent ? 'current' : 'bg-open') +
-          '">' +
-          (isCurrent ? 'Actual' : state.crossFileEnabled ? 'Abierto · Lectura' : 'Pausado') +
           '</span>'
         row.querySelector('.connected-item-name').textContent = fileDisplayName(f)
+
+        var rightWrap = document.createElement('span')
+        rightWrap.style.cssText = 'display:inline-flex;align-items:center;gap:4px;flex-shrink:0;'
+
+        if (peerModeOn) {
+          var shareBtn = document.createElement('button')
+          shareBtn.type = 'button'
+          shareBtn.className = 'btn-skill-use'
+          var isShared = Boolean(f.sharedReason)
+          shareBtn.textContent = isShared ? 'Compartido' : 'Privado'
+          shareBtn.title = isShared
+            ? 'Visible para tu par (' + f.sharedReason + '). Clic para cambiar.'
+            : 'Solo visible en tu PC. Clic para compartir con tu par.'
+          shareBtn.addEventListener('click', (e) => {
+            e.stopPropagation()
+            toggleLocalFileShare(f.id, !isShared)
+          })
+          rightWrap.appendChild(shareBtn)
+        }
+
+        var badge = document.createElement('span')
+        badge.className = 'source-badge ' + (isCurrent ? 'current' : 'bg-open')
+        badge.textContent = isCurrent ? 'Actual' : state.crossFileEnabled ? 'Abierto' : 'Pausado'
+        rightWrap.appendChild(badge)
+        row.appendChild(rightWrap)
+        connectedListEl.appendChild(row)
+      })
+    }
+
+    if (peerOpen.length > 0) {
+      var peerHeader = document.createElement('div')
+      peerHeader.className = 'connected-group-label'
+      peerHeader.textContent = 'Abiertos en equipo par (' + peerOpen.length + ')'
+      connectedListEl.appendChild(peerHeader)
+
+      peerOpen.forEach((pf) => {
+        var row = document.createElement('div')
+        row.className = 'connected-item'
+        row.innerHTML =
+          '<span class="connected-item-left">' +
+          '<span>' +
+          hostIcon(pf.host) +
+          '</span>' +
+          '<span class="connected-item-name"></span>' +
+          '</span>'
+        row.querySelector('.connected-item-name').textContent = pf.fileName || pf.id
+
+        var readBtn = document.createElement('button')
+        readBtn.type = 'button'
+        readBtn.className = 'btn-skill-use'
+        readBtn.textContent = 'Leer · ' + (pf.peerName || 'Par')
+        readBtn.title = 'Cargar instantánea de solo lectura en tu contexto sin abrir el archivo'
+        readBtn.addEventListener('click', () => loadPeerOpenDocIntoChat(pf.id, readBtn))
+        row.appendChild(readBtn)
         connectedListEl.appendChild(row)
       })
     }
 
     var attHeader = document.createElement('div')
     attHeader.className = 'connected-group-label'
-    attHeader.textContent = 'Adjuntos locales (' + state.attachments.length + ')'
+    attHeader.textContent = 'Adjuntos locales y compartidos (' + state.attachments.length + ')'
     connectedListEl.appendChild(attHeader)
 
     if (!state.attachments.length) {
@@ -438,7 +528,9 @@
           '</span>' +
           '<span class="connected-item-name"></span>' +
           '</span>' +
-          '<span class="source-badge attached">Adjunto</span>'
+          '<span class="source-badge attached">' +
+          (a.sourceLabel || 'Adjunto') +
+          '</span>'
         row.querySelector('.connected-item-name').textContent = a.name
         connectedListEl.appendChild(row)
       })
@@ -537,10 +629,19 @@
       .then((res) => res.json())
       .then((data) => {
         var nextFiles = data && Array.isArray(data.files) ? data.files : []
-        var sig = JSON.stringify(nextFiles) + '|' + (window.__OFFICE_DOC_ID__ || '') + '|' + (state.crossFileEnabled ? '1' : '0')
+        var nextPeerFiles = data && Array.isArray(data.peerFiles) ? data.peerFiles : []
+        var sig =
+          JSON.stringify(nextFiles) +
+          '|' +
+          JSON.stringify(nextPeerFiles) +
+          '|' +
+          (window.__OFFICE_DOC_ID__ || '') +
+          '|' +
+          (state.crossFileEnabled ? '1' : '0')
         if (!forceRender && sig === state.lastOpenFilesSig) return
         state.lastOpenFilesSig = sig
         state.openFiles = nextFiles
+        state.peerOpenFiles = nextPeerFiles
         renderOpenApps()
         renderConnectedDrawer()
       })
@@ -1600,13 +1701,16 @@
     historyBtn.setAttribute('aria-expanded', 'false')
   }
 
-  /* ---- Top Context Documents Bar (Live Open in Background + Local Attachments) ---- */
+  /* ---- Top Context Documents Bar (Live Open + Peer Remote Open + Attachments) ---- */
   function renderAttachments() {
     var bgOpen = backgroundOpenFiles()
-    var totalSources = bgOpen.length + state.attachments.length
+    var peerOpen = state.peerOpenFiles || []
+    var totalSources = bgOpen.length + peerOpen.length + state.attachments.length
     var readyCount = state.attachments.filter((a) => !a.uploading).length
 
-    connectedCountEl.textContent = String(Math.max(1, (state.openFiles || []).length + state.attachments.length))
+    connectedCountEl.textContent = String(
+      Math.max(1, (state.openFiles || []).length + peerOpen.length + state.attachments.length),
+    )
     contextCountEl.textContent = 'Contexto (' + totalSources + ')'
     contextBar.classList.toggle('has-files', totalSources > 0)
 
@@ -1614,12 +1718,12 @@
     if (totalSources === 0) {
       var hint = document.createElement('span')
       hint.className = 'context-empty-hint'
-      hint.textContent = 'Sin fuentes externas · Adjunta archivos o abre otro Word/Excel en segundo plano'
+      hint.textContent = 'Sin fuentes externas · Adjunta archivos, conecta un par o abre otro Word/Excel'
       attachmentsBar.appendChild(hint)
       return
     }
 
-    // 1. Live open files in background (readable via Office.js MCP)
+    // 1. Live open files in background (local Office)
     bgOpen.forEach((f) => {
       var chip = document.createElement('span')
       chip.className = 'att-chip live-open'
@@ -1643,11 +1747,40 @@
       attachmentsBar.appendChild(chip)
     })
 
-    // 2. Uploaded local attachments (not open in Office)
+    // 2. Peer remote open shared files (clickable to load snapshot without opening the file locally)
+    peerOpen.forEach((pf) => {
+      var chip = document.createElement('button')
+      chip.type = 'button'
+      chip.className = 'att-chip peer-open'
+      chip.title =
+        (pf.fileName || pf.id) +
+        ' · Abierto en equipo de ' +
+        (pf.peerName || 'Par') +
+        '. Haz clic para cargarlo en lectura a tu chat sin abrirlo.'
+      chip.addEventListener('click', () => loadPeerOpenDocIntoChat(pf.id, chip))
+
+      var iconSpan = document.createElement('span')
+      iconSpan.innerHTML = hostIcon(pf.host)
+
+      var nameSpan = document.createElement('span')
+      nameSpan.className = 'att-chip-name'
+      nameSpan.textContent = pf.fileName || pf.id
+
+      var tagSpan = document.createElement('span')
+      tagSpan.className = 'att-chip-tag'
+      tagSpan.textContent = 'Remoto · ' + (pf.peerName || 'Par')
+
+      chip.appendChild(iconSpan)
+      chip.appendChild(nameSpan)
+      chip.appendChild(tagSpan)
+      attachmentsBar.appendChild(chip)
+    })
+
+    // 3. Uploaded local / peer-synced / Outlook Shared-with-me attachments
     state.attachments.forEach((att, idx) => {
       var chip = document.createElement('span')
       chip.className = 'att-chip' + (att.uploading ? ' uploading' : '')
-      chip.title = att.name + (att.uploading ? ' (subiendo…)' : ' · Archivo adjunto activo en toda la conversación')
+      chip.title = att.name + (att.uploading ? ' (subiendo…)' : ' · Archivo de contexto activo en esta conversación')
 
       var iconSpan = document.createElement('span')
       iconSpan.innerHTML = att.uploading ? ICONS.spin : fileBadgeIcon(att.ext || '')
@@ -1658,7 +1791,7 @@
 
       var tagSpan = document.createElement('span')
       tagSpan.className = 'att-chip-tag'
-      tagSpan.textContent = att.uploading ? 'subiendo…' : 'Adjunto'
+      tagSpan.textContent = att.uploading ? 'subiendo…' : att.sourceLabel || 'Adjunto'
 
       chip.appendChild(iconSpan)
       chip.appendChild(nameSpan)
@@ -1726,6 +1859,7 @@
             filename: file.name,
             contentBase64: b64,
             sessionKey: state.chatId,
+            documentKey: currentDocumentKey(),
           }),
         })
         var data = await res.json()
@@ -3032,6 +3166,7 @@
     }
     if (e.key === 'Escape') {
       if (!skillsModal.classList.contains('hidden')) closeSkillsModal()
+      if (!collabModal.classList.contains('hidden')) closeCollabModal()
       closeAllPopovers()
     }
   })
@@ -3139,6 +3274,492 @@
     }
   }
 
+  /* ---- Peer Collaboration & Outlook Shared with me ---- */
+  function addSyncedAttachmentToContext(att, sourceLabel) {
+    if (!att || !att.path) return
+    if (state.attachments.some((a) => a.path === att.path)) return
+    state.attachments.push({
+      id: att.id,
+      name: att.name,
+      path: att.path,
+      size: att.size,
+      ext: att.ext,
+      sourceLabel: sourceLabel || 'Adjunto',
+      uploading: false,
+    })
+    renderAttachments()
+    persistCurrentChat()
+  }
+
+  function toggleLocalFileShare(docId, share) {
+    fetch('/agy/collab/toggle-file', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ docId: docId, share: share }),
+    })
+      .then(() => {
+        loadOpenFiles(true)
+        loadCollabStatus(false)
+      })
+      .catch(() => {})
+  }
+
+  function loadPeerOpenDocIntoChat(docId, btnEl) {
+    var prev = btnEl ? btnEl.textContent : ''
+    if (btnEl) btnEl.disabled = true
+    fetch('/agy/collab/read-peer-doc', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ docId: docId, sessionKey: state.chatId }),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data && data.ok && data.attachment) {
+          addSyncedAttachmentToContext(data.attachment, 'Remoto · ' + (data.attachment.fromPeer || 'Par'))
+        } else {
+          throw new Error((data && data.error) || 'No se pudo leer el archivo remoto')
+        }
+      })
+      .catch((err) => {
+        var b = createAssistantBubble()
+        b.setError('Error leyendo archivo del par: ' + (err && err.message ? err.message : String(err)))
+      })
+      .finally(() => {
+        if (btnEl) {
+          btnEl.disabled = false
+          if (prev && btnEl.tagName === 'BUTTON' && !btnEl.classList.contains('att-chip')) btnEl.textContent = prev
+        }
+      })
+  }
+
+  function syncPeerAttachment(attId, btnEl) {
+    if (btnEl) btnEl.disabled = true
+    return fetch('/agy/collab/sync-attachment', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ attId: attId, sessionKey: state.chatId }),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data && data.synced && data.attachment) {
+          addSyncedAttachmentToContext(data.attachment, 'Adjunto · ' + (data.attachment.fromPeer || 'Par'))
+          peerAlertBanner.classList.add('hidden')
+          state.activePeerNotif = null
+          loadCollabStatus(false)
+        } else {
+          throw new Error((data && data.error) || 'Error sincronizando adjunto')
+        }
+      })
+      .catch((err) => {
+        var b = createAssistantBubble()
+        b.setError('Error sincronizando adjunto del par: ' + (err && err.message ? err.message : String(err)))
+      })
+      .finally(() => {
+        if (btnEl) btnEl.disabled = false
+      })
+  }
+
+  function renderPeerFoldersList(folders) {
+    peerFoldersList.innerHTML = ''
+    ;(folders || []).forEach((f, idx) => {
+      var chip = document.createElement('span')
+      chip.className = 'att-chip'
+      chip.innerHTML = '<span class="att-chip-name" title="' + f + '"></span>'
+      chip.querySelector('.att-chip-name').textContent = f
+      var rm = document.createElement('button')
+      rm.type = 'button'
+      rm.className = 'att-chip-rm'
+      rm.textContent = '×'
+      rm.addEventListener('click', () => {
+        var cur = (state.collabStatus && state.collabStatus.config && state.collabStatus.config.sharedFolders) || []
+        var next = cur.filter((_, i) => i !== idx)
+        saveCollabConfig({ sharedFolders: next })
+      })
+      chip.appendChild(rm)
+      peerFoldersList.appendChild(chip)
+    })
+  }
+
+  function renderPeerRemoteItems(data) {
+    peerRemoteItems.innerHTML = ''
+    var peer = data && data.peer
+    var openFiles = (peer && peer.openFiles) || []
+    var atts = (peer && peer.attachments) || []
+    if (!peer || !peer.online) {
+      peerRemoteItems.innerHTML =
+        '<div class="context-empty-hint">' +
+        ((peer && peer.lastError) || 'Sin conexión activa con un par.') +
+        '</div>'
+      return
+    }
+    if (!openFiles.length && !atts.length) {
+      peerRemoteItems.innerHTML = '<div class="context-empty-hint">Conectado con ' + (peer.peerName || 'Par') + ', sin archivos compartidos abiertos ni adjuntos aún.</div>'
+      return
+    }
+    openFiles.forEach((pf) => {
+      var item = document.createElement('div')
+      item.className = 'skill-manage-item'
+      item.innerHTML =
+        '<div class="skill-manage-info">' +
+        '<div class="skill-manage-cmd"></div>' +
+        '<div class="skill-manage-desc"></div>' +
+        '</div>'
+      item.querySelector('.skill-manage-cmd').textContent = pf.fileName || pf.id
+      item.querySelector('.skill-manage-desc').textContent =
+        pf.host + ' abierto en ' + (pf.peerName || 'Par') + ' (' + (pf.sharedVia || 'compartido') + ')'
+      var btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'btn-skill-use'
+      btn.textContent = 'Leer al chat'
+      btn.addEventListener('click', () => loadPeerOpenDocIntoChat(pf.id, btn))
+      item.appendChild(btn)
+      peerRemoteItems.appendChild(item)
+    })
+    atts.forEach((a) => {
+      var item = document.createElement('div')
+      item.className = 'skill-manage-item'
+      item.innerHTML =
+        '<div class="skill-manage-info">' +
+        '<div class="skill-manage-cmd"></div>' +
+        '<div class="skill-manage-desc"></div>' +
+        '</div>'
+      item.querySelector('.skill-manage-cmd').textContent = a.name
+      item.querySelector('.skill-manage-desc').textContent =
+        'Adjunto de ' + (a.uploadedBy || peer.peerName || 'Par') + ' en ' + (a.documentName || 'archivo compartido') + ' (' + formatBytes(a.size) + ')'
+      var btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'btn-skill-use'
+      btn.textContent = '+ Añadir'
+      btn.addEventListener('click', () => syncPeerAttachment(a.id, btn))
+      item.appendChild(btn)
+      peerRemoteItems.appendChild(item)
+    })
+  }
+
+  function renderCollabModalState(data) {
+    if (!data) return
+    var cfg = data.config || {}
+    peerEnabledToggle.checked = Boolean(cfg.enabled)
+    peerNameInput.value = cfg.displayName || ''
+    peerKeyInput.value = cfg.pairingKey || ''
+    peerUrlInput.value = cfg.peerUrl || ''
+    peerAutosyncToggle.checked = Boolean(cfg.autoSyncAttachments)
+    peerGraphFilterToggle.checked = cfg.useGraphFilter !== false
+    graphClientIdInput.value = cfg.graphClientId || ''
+    graphTenantIdInput.value = cfg.graphTenantId || 'common'
+
+    var urls = Array.isArray(data.localUrls) ? data.localUrls : []
+    peerLocalUrls.textContent = data.listenerRunning
+      ? urls.length
+        ? urls.join('  |  ')
+        : 'https://127.0.0.1:' + (cfg.peerPort || 8793)
+      : 'Activa el enlace P2P y guarda para ver tus direcciones.'
+
+    if (!cfg.enabled) {
+      peerLiveStatus.textContent = 'Enlace P2P desactivado'
+    } else if (data.peer && data.peer.online) {
+      peerLiveStatus.textContent =
+        'Conectado con ' + (data.peer.peerName || 'Par') + ' (' + ((data.peer.openFiles || []).length) + ' abiertos)'
+    } else {
+      peerLiveStatus.textContent =
+        'Escuchando en :' + (cfg.peerPort || 8793) + (cfg.peerUrl ? ' · Par sin conexión' : ' · Falta URL del par')
+    }
+
+    renderPeerFoldersList(cfg.sharedFolders || [])
+    renderPeerRemoteItems(data)
+
+    var g = data.graph || {}
+    if (g.connected) {
+      graphStatusText.textContent = 'Conectado: ' + (g.accountEmail || g.accountName || 'Cuenta Microsoft')
+      graphDisconnectBtn.classList.remove('hidden')
+      graphRefreshBtn.classList.remove('hidden')
+      graphDeviceBox.classList.add('hidden')
+    } else {
+      graphStatusText.textContent = 'Outlook / OneDrive no conectado'
+      graphDisconnectBtn.classList.add('hidden')
+      graphRefreshBtn.classList.add('hidden')
+      if (g.pendingCode) {
+        graphDeviceCode.textContent = g.pendingCode.userCode
+        graphDeviceMsg.textContent = g.pendingCode.message || 'Introduce el código en microsoft.com/devicelogin.'
+        graphDeviceLink.href = g.pendingCode.verificationUri || 'https://microsoft.com/devicelogin'
+        graphDeviceBox.classList.remove('hidden')
+      }
+    }
+  }
+
+  function handleIncomingPeerNotifications(data) {
+    var cfg = (data && data.config) || {}
+    var notifs = (data && Array.isArray(data.notifications) && data.notifications) || []
+    if (!notifs.length) {
+      if (state.activePeerNotif) {
+        state.activePeerNotif = null
+        peerAlertBanner.classList.add('hidden')
+      }
+      return
+    }
+    var latest = notifs[0]
+    if (cfg.autoSyncAttachments && !state.autoSyncedIds[latest.attId]) {
+      state.autoSyncedIds[latest.attId] = true
+      void syncPeerAttachment(latest.attId, null)
+      return
+    }
+    state.activePeerNotif = latest
+    peerAlertText.textContent =
+      (latest.peerName || 'Par') +
+      ' adjuntó «' +
+      latest.fileName +
+      '» (' +
+      formatBytes(latest.size) +
+      ') en ' +
+      (latest.documentName || 'archivo compartido')
+    peerAlertBanner.classList.remove('hidden')
+  }
+
+  function loadCollabStatus(forcePeerRefresh) {
+    fetch('/agy/collab/status' + (forcePeerRefresh ? '?refresh=1' : ''), { headers: authHeaders() })
+      .then((res) => res.json())
+      .then((data) => {
+        if (!data || data.error) return
+        state.collabStatus = data
+        var isConnected = Boolean((data.peer && data.peer.online) || (data.graph && data.graph.connected))
+        if (collabDot) collabDot.classList.toggle('hidden', !isConnected)
+        handleIncomingPeerNotifications(data)
+        if (!collabModal.classList.contains('hidden')) {
+          renderCollabModalState(data)
+        }
+      })
+      .catch(() => {})
+  }
+
+  function saveCollabConfig(overrides) {
+    var payload = Object.assign(
+      {
+        enabled: peerEnabledToggle.checked,
+        displayName: peerNameInput.value.trim() || 'Mi equipo',
+        pairingKey: peerKeyInput.value.trim(),
+        peerUrl: peerUrlInput.value.trim(),
+        autoSyncAttachments: peerAutosyncToggle.checked,
+        useGraphFilter: peerGraphFilterToggle.checked,
+        graphClientId: graphClientIdInput.value.trim(),
+        graphTenantId: graphTenantIdInput.value.trim() || 'common',
+      },
+      overrides || {},
+    )
+    fetch('/agy/collab/config', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data && data.saved) {
+          peerSaveMsg.textContent = 'Configuración guardada'
+          peerSaveMsg.classList.remove('hidden')
+          setTimeout(() => peerSaveMsg.classList.add('hidden'), 2200)
+          loadCollabStatus(true)
+          loadOpenFiles(true)
+        }
+      })
+      .catch(() => {})
+  }
+
+  function loadGraphSharedWithMe(forceRefresh) {
+    graphSharedList.innerHTML = '<div class="context-empty-hint">Consultando Shared with me en Outlook / OneDrive…</div>'
+    fetch('/agy/collab/graph/shared-with-me' + (forceRefresh ? '?refresh=1' : ''), { headers: authHeaders() })
+      .then((res) => res.json())
+      .then((data) => {
+        if (!data || data.error) {
+          graphSharedList.innerHTML = '<div class="context-empty-hint">' + ((data && data.error) || 'No conectado') + '</div>'
+          return
+        }
+        var items = Array.isArray(data.items) ? data.items : []
+        graphSharedList.innerHTML = ''
+        if (!items.length) {
+          graphSharedList.innerHTML = '<div class="context-empty-hint">No hay archivos en «Compartido conmigo».</div>'
+          return
+        }
+        items.forEach((it) => {
+          var row = document.createElement('div')
+          row.className = 'skill-manage-item'
+          row.innerHTML =
+            '<div class="skill-manage-info">' +
+            '<div class="skill-manage-cmd"></div>' +
+            '<div class="skill-manage-desc"></div>' +
+            '</div>'
+          row.querySelector('.skill-manage-cmd').textContent = it.name
+          row.querySelector('.skill-manage-desc').textContent =
+            (it.ownerName || it.ownerEmail || 'Compartido') + (it.isFolder ? ' · Carpeta' : ' · ' + formatBytes(it.size))
+          if (!it.isFolder) {
+            var btn = document.createElement('button')
+            btn.type = 'button'
+            btn.className = 'btn-skill-use'
+            btn.textContent = '+ Cargar'
+            btn.addEventListener('click', () => {
+              btn.disabled = true
+              btn.textContent = 'Cargando…'
+              fetch('/agy/collab/graph/download', {
+                method: 'POST',
+                headers: authHeaders({ 'Content-Type': 'application/json' }),
+                body: JSON.stringify({
+                  driveId: it.driveId,
+                  itemId: it.itemId,
+                  name: it.name,
+                  sessionKey: state.chatId,
+                }),
+              })
+                .then((r) => r.json())
+                .then((resDl) => {
+                  if (resDl && resDl.ok && resDl.attachment) {
+                    addSyncedAttachmentToContext(resDl.attachment, 'Outlook · Shared')
+                    btn.textContent = 'Añadido'
+                  } else {
+                    btn.textContent = 'Error'
+                  }
+                })
+                .catch(() => {
+                  btn.textContent = 'Error'
+                })
+                .finally(() => {
+                  btn.disabled = false
+                })
+            })
+            row.appendChild(btn)
+          }
+          graphSharedList.appendChild(row)
+        })
+      })
+      .catch(() => {
+        graphSharedList.innerHTML = '<div class="context-empty-hint">Error consultando Microsoft Graph.</div>'
+      })
+  }
+
+  function openCollabModal() {
+    closeAllPopovers()
+    collabModal.classList.remove('hidden')
+    loadCollabStatus(true)
+    if (state.collabStatus && state.collabStatus.graph && state.collabStatus.graph.connected) {
+      loadGraphSharedWithMe(false)
+    }
+  }
+
+  function closeCollabModal() {
+    collabModal.classList.add('hidden')
+  }
+
+  if (collabBtn) collabBtn.addEventListener('click', openCollabModal)
+  document.getElementById('collab-modal-close').addEventListener('click', closeCollabModal)
+  collabTabP2p.addEventListener('click', () => {
+    collabTabP2p.classList.add('active')
+    collabTabGraph.classList.remove('active')
+    collabPaneP2p.classList.remove('hidden')
+    collabPaneGraph.classList.add('hidden')
+  })
+  collabTabGraph.addEventListener('click', () => {
+    collabTabGraph.classList.add('active')
+    collabTabP2p.classList.remove('active')
+    collabPaneGraph.classList.remove('hidden')
+    collabPaneP2p.classList.add('hidden')
+    if (state.collabStatus && state.collabStatus.graph && state.collabStatus.graph.connected) {
+      loadGraphSharedWithMe(false)
+    }
+  })
+
+  document.getElementById('peer-save-btn').addEventListener('click', () => saveCollabConfig())
+  document.getElementById('peer-test-btn').addEventListener('click', () => loadCollabStatus(true))
+  document.getElementById('peer-gen-key-btn').addEventListener('click', () => {
+    fetch('/agy/collab/generate-key', { method: 'POST', headers: authHeaders() })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d && d.pairingKey) peerKeyInput.value = d.pairingKey
+      })
+      .catch(() => {})
+  })
+  document.getElementById('peer-copy-key-btn').addEventListener('click', (e) => {
+    if (peerKeyInput.value) copyText(peerKeyInput.value, e.currentTarget)
+  })
+  document.getElementById('peer-add-folder-btn').addEventListener('click', () => {
+    var folder = peerFolderInput.value.trim()
+    if (!folder) return
+    var cur = (state.collabStatus && state.collabStatus.config && state.collabStatus.config.sharedFolders) || []
+    if (cur.indexOf(folder) === -1) cur = cur.concat([folder])
+    peerFolderInput.value = ''
+    saveCollabConfig({ sharedFolders: cur })
+  })
+
+  peerAlertSyncBtn.addEventListener('click', () => {
+    if (state.activePeerNotif) void syncPeerAttachment(state.activePeerNotif.attId, peerAlertSyncBtn)
+  })
+  peerAlertDismissBtn.addEventListener('click', () => {
+    var id = state.activePeerNotif ? state.activePeerNotif.id : ''
+    state.activePeerNotif = null
+    peerAlertBanner.classList.add('hidden')
+    fetch('/agy/collab/dismiss-notification', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ id: id }),
+    }).catch(() => {})
+  })
+
+  graphConnectBtn.addEventListener('click', () => {
+    graphMsg.classList.add('hidden')
+    fetch('/agy/collab/graph/start', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        clientId: graphClientIdInput.value.trim(),
+        tenantId: graphTenantIdInput.value.trim() || 'common',
+      }),
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d && d.userCode) {
+          graphDeviceCode.textContent = d.userCode
+          graphDeviceMsg.textContent = d.message || 'Abre microsoft.com/devicelogin e introduce este código.'
+          graphDeviceLink.href = d.verificationUri || 'https://microsoft.com/devicelogin'
+          graphDeviceBox.classList.remove('hidden')
+        } else {
+          graphMsg.textContent = (d && d.error) || 'No se pudo iniciar la conexión.'
+          graphMsg.style.color = '#d93025'
+          graphMsg.classList.remove('hidden')
+        }
+      })
+      .catch(() => {})
+  })
+
+  document.getElementById('graph-poll-btn').addEventListener('click', () => {
+    fetch('/agy/collab/graph/poll', { method: 'POST', headers: authHeaders() })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d && d.status === 'connected') {
+          graphDeviceBox.classList.add('hidden')
+          graphMsg.textContent = 'Conectado con ' + (d.accountEmail || d.accountName || 'Microsoft 365')
+          graphMsg.style.color = '#1e8e3e'
+          graphMsg.classList.remove('hidden')
+          loadCollabStatus(false)
+          loadGraphSharedWithMe(true)
+        } else if (d && d.status === 'pending') {
+          graphMsg.textContent = 'Esperando confirmación en microsoft.com/devicelogin…'
+          graphMsg.style.color = '#e37400'
+          graphMsg.classList.remove('hidden')
+        } else {
+          graphMsg.textContent = (d && d.error) || 'Error verificando inicio de sesión.'
+          graphMsg.style.color = '#d93025'
+          graphMsg.classList.remove('hidden')
+        }
+      })
+      .catch(() => {})
+  })
+
+  graphDisconnectBtn.addEventListener('click', () => {
+    fetch('/agy/collab/graph/disconnect', { method: 'POST', headers: authHeaders() })
+      .then(() => {
+        loadCollabStatus(false)
+        graphSharedList.innerHTML = '<div class="context-empty-hint">Cuenta desconectada.</div>'
+      })
+      .catch(() => {})
+  })
+  graphRefreshBtn.addEventListener('click', () => loadGraphSharedWithMe(true))
+
   dictateBtn.addEventListener('click', toggleDictation)
   instSaveBtn.addEventListener('click', savePersistentInstructions)
   resumeContinueBtn.addEventListener('click', () => {
@@ -3167,8 +3788,10 @@
   loadModels(false)
   loadSkills()
   loadOpenFiles(true)
+  loadCollabStatus(false)
   loadUsage(false, false)
   loadMaintenance(false)
   setInterval(() => loadOpenFiles(false), 6000)
+  setInterval(() => loadCollabStatus(false), 10000)
   setInterval(() => loadMaintenance(false), 60000)
 })()

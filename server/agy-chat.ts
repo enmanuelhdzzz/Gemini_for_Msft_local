@@ -16,6 +16,12 @@ import { homedir } from 'node:os'
 import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import type { ConnectionPool } from './bridge.ts'
 import { BUILTIN_SKILLS, type OfficeSkill } from './office-skills-catalog.ts'
+import {
+  getPeerOpenFilesSummary,
+  getShareReasonForDoc,
+  handleCollabApi,
+  registerAndNotifySharedUpload,
+} from './peer-collab.ts'
 
 const MOUNT_PATH = '/agy'
 const MAX_BODY_BYTES = 1024 * 1024
@@ -118,6 +124,7 @@ async function handleUpload(req: IncomingMessage, res: ServerResponse): Promise<
   const rawBase64 = typeof body.contentBase64 === 'string' ? body.contentBase64 : ''
   const sessionKey =
     typeof body.sessionKey === 'string' && /^[a-zA-Z0-9_-]{4,64}$/.test(body.sessionKey) ? body.sessionKey : 'default'
+  const documentKey = typeof body.documentKey === 'string' ? body.documentKey.trim() : ''
 
   if (!rawName || !rawBase64) {
     sendJson(res, 400, { error: 'Faltan filename o contentBase64' })
@@ -133,12 +140,22 @@ async function handleUpload(req: IncomingMessage, res: ServerResponse): Promise<
     const uniqueName = `${Date.now()}-${safeName}`
     const fullPath = join(dir, uniqueName)
     writeFileSync(fullPath, buf)
+    const ext = extname(safeName).toLowerCase()
+    const sharedWithPeer = await registerAndNotifySharedUpload({
+      id: uniqueName,
+      name: safeName,
+      path: fullPath,
+      size: buf.length,
+      ext,
+      documentKey,
+    })
     sendJson(res, 200, {
       id: uniqueName,
       name: safeName,
       path: fullPath,
       size: buf.length,
-      ext: extname(safeName).toLowerCase(),
+      ext,
+      sharedWithPeer,
     })
   } catch (err: unknown) {
     sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) })
@@ -483,7 +500,7 @@ function handleOpenFiles(req: IncomingMessage, res: ServerResponse, pool?: Conne
     sendJson(res, 405, { error: 'Method not allowed' })
     return
   }
-  const files: Array<{ id: string; filePath: string | null; host: string; ready: boolean }> = []
+  const files: Array<{ id: string; filePath: string | null; host: string; ready: boolean; sharedReason: string | null }> = []
   if (pool) {
     for (const [id, conn] of pool.entries()) {
       files.push({
@@ -491,10 +508,11 @@ function handleOpenFiles(req: IncomingMessage, res: ServerResponse, pool?: Conne
         filePath: conn.filePath,
         host: conn.host || 'Office',
         ready: conn.ready,
+        sharedReason: getShareReasonForDoc(id, conn.filePath),
       })
     }
   }
-  sendJson(res, 200, { files })
+  sendJson(res, 200, { files, peerFiles: getPeerOpenFilesSummary() })
 }
 
 async function handleDetach(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -1149,6 +1167,10 @@ export function handleAgyChat(
   }
   if (sub === '/open-files') {
     handleOpenFiles(req, res, pool)
+    return true
+  }
+  if (sub.startsWith('/collab/')) {
+    void handleCollabApi(req, res, sub, rawUrl)
     return true
   }
   if (sub === '/instructions') {

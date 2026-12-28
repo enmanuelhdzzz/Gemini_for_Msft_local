@@ -2985,7 +2985,7 @@ var require_compile = __commonJS({
       const schOrFunc = root.refs[ref];
       if (schOrFunc)
         return schOrFunc;
-      let _sch = resolve5.call(this, root, ref);
+      let _sch = resolve6.call(this, root, ref);
       if (_sch === void 0) {
         const schema = (_a3 = root.localRefs) === null || _a3 === void 0 ? void 0 : _a3[ref];
         const { schemaId } = this.opts;
@@ -3012,7 +3012,7 @@ var require_compile = __commonJS({
     function sameSchemaEnv(s1, s2) {
       return s1.schema === s2.schema && s1.root === s2.root && s1.baseId === s2.baseId;
     }
-    function resolve5(root, ref) {
+    function resolve6(root, ref) {
       let sch;
       while (typeof (sch = this.refs[ref]) == "string")
         ref = sch;
@@ -3876,7 +3876,7 @@ var require_fast_uri = __commonJS({
       }
       return uri;
     }
-    function resolve5(baseURI, relativeURI, options) {
+    function resolve6(baseURI, relativeURI, options) {
       const schemelessOptions = options ? Object.assign({ scheme: "null" }, options) : { scheme: "null" };
       const {
         parsed: baseParsed,
@@ -3912,50 +3912,50 @@ var require_fast_uri = __commonJS({
       schemelessOptions.skipEscape = true;
       return serialize(resolved, schemelessOptions);
     }
-    function resolveComponent(base, relative3, options, skipNormalization) {
+    function resolveComponent(base, relative4, options, skipNormalization) {
       const target = {};
       if (!skipNormalization) {
         base = parse3(serialize(base, options), options);
-        relative3 = parse3(serialize(relative3, options), options);
+        relative4 = parse3(serialize(relative4, options), options);
       }
       options = options || {};
-      if (!options.tolerant && relative3.scheme) {
-        target.scheme = relative3.scheme;
-        target.userinfo = relative3.userinfo;
-        target.host = relative3.host;
-        target.port = relative3.port;
-        target.path = removeDotSegments(relative3.path || "");
-        target.query = relative3.query;
+      if (!options.tolerant && relative4.scheme) {
+        target.scheme = relative4.scheme;
+        target.userinfo = relative4.userinfo;
+        target.host = relative4.host;
+        target.port = relative4.port;
+        target.path = removeDotSegments(relative4.path || "");
+        target.query = relative4.query;
       } else {
-        if (relative3.userinfo !== void 0 || relative3.host !== void 0 || relative3.port !== void 0) {
-          target.userinfo = relative3.userinfo;
-          target.host = relative3.host;
-          target.port = relative3.port;
-          target.path = removeDotSegments(relative3.path || "");
-          target.query = relative3.query;
+        if (relative4.userinfo !== void 0 || relative4.host !== void 0 || relative4.port !== void 0) {
+          target.userinfo = relative4.userinfo;
+          target.host = relative4.host;
+          target.port = relative4.port;
+          target.path = removeDotSegments(relative4.path || "");
+          target.query = relative4.query;
         } else {
-          if (!relative3.path) {
+          if (!relative4.path) {
             target.path = base.path;
-            if (relative3.query !== void 0) {
-              target.query = relative3.query;
+            if (relative4.query !== void 0) {
+              target.query = relative4.query;
             } else {
               target.query = base.query;
             }
           } else {
-            if (relative3.path[0] === "/") {
-              target.path = removeDotSegments(relative3.path);
+            if (relative4.path[0] === "/") {
+              target.path = removeDotSegments(relative4.path);
             } else {
               const baseHasAuthority = base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0;
               if (baseHasAuthority && !base.path) {
-                target.path = "/" + relative3.path;
+                target.path = "/" + relative4.path;
               } else if (!base.path) {
-                target.path = relative3.path;
+                target.path = relative4.path;
               } else {
-                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative3.path;
+                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative4.path;
               }
               target.path = base.scheme === void 0 && !baseHasAuthority && target.path[0] !== "/" ? removeDotSegmentsRelative(target.path) : removeDotSegments(target.path);
             }
-            target.query = relative3.query;
+            target.query = relative4.query;
           }
           target.userinfo = base.userinfo;
           target.host = base.host;
@@ -3963,7 +3963,7 @@ var require_fast_uri = __commonJS({
         }
         target.scheme = base.scheme;
       }
-      target.fragment = relative3.fragment;
+      target.fragment = relative4.fragment;
       return target;
     }
     function equal(uriA, uriB, options) {
@@ -4267,7 +4267,7 @@ var require_fast_uri = __commonJS({
     var fastUri = {
       SCHEMES,
       normalize,
-      resolve: resolve5,
+      resolve: resolve6,
       resolveComponent,
       equal,
       serialize,
@@ -9626,7 +9626,7 @@ var require_websocket = __commonJS({
     var net = require("net");
     var querystring = require("querystring");
     var tls = require("tls");
-    var { randomBytes: randomBytes2, createHash } = require("crypto");
+    var { randomBytes: randomBytes3, createHash: createHash2 } = require("crypto");
     var { Duplex, Readable: Readable2 } = require("stream");
     var { URL: URL2 } = require("url");
     var PerMessageDeflate2 = require_permessage_deflate();
@@ -10180,7 +10180,7 @@ var require_websocket = __commonJS({
         }
       }
       const defaultPort = isSecure ? 443 : 80;
-      const key = randomBytes2(16).toString("base64");
+      const key = randomBytes3(16).toString("base64");
       const request = isSecure ? https.request : http.request;
       const protocolSet = /* @__PURE__ */ new Set();
       let perMessageDeflate;
@@ -10323,7 +10323,7 @@ var require_websocket = __commonJS({
           abortHandshake(websocket, socket, "Invalid Upgrade header");
           return;
         }
-        const digest = createHash("sha1").update(key + GUID).digest("base64");
+        const digest = createHash2("sha1").update(key + GUID).digest("base64");
         if (res.headers["sec-websocket-accept"] !== digest) {
           abortHandshake(websocket, socket, "Invalid Sec-WebSocket-Accept header");
           return;
@@ -10708,7 +10708,7 @@ var require_websocket_server = __commonJS({
     var EventEmitter = require("events");
     var http = require("http");
     var { Duplex } = require("stream");
-    var { createHash } = require("crypto");
+    var { createHash: createHash2 } = require("crypto");
     var extension2 = require_extension();
     var PerMessageDeflate2 = require_permessage_deflate();
     var subprotocol2 = require_subprotocol();
@@ -11018,7 +11018,7 @@ var require_websocket_server = __commonJS({
           );
         }
         if (this._state > RUNNING) return abortHandshake(socket, 503);
-        const digest = createHash("sha1").update(key + GUID).digest("base64");
+        const digest = createHash2("sha1").update(key + GUID).digest("base64");
         const headers = [
           "HTTP/1.1 101 Switching Protocols",
           "Upgrade: websocket",
@@ -12309,11 +12309,11 @@ function __metadata(metadataKey, metadataValue) {
 }
 function __awaiter(thisArg, _arguments, P, generator) {
   function adopt(value) {
-    return value instanceof P ? value : new P(function(resolve5) {
-      resolve5(value);
+    return value instanceof P ? value : new P(function(resolve6) {
+      resolve6(value);
     });
   }
-  return new (P || (P = Promise))(function(resolve5, reject) {
+  return new (P || (P = Promise))(function(resolve6, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -12329,7 +12329,7 @@ function __awaiter(thisArg, _arguments, P, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve6(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -12520,14 +12520,14 @@ function __asyncValues(o) {
   }, i);
   function verb(n) {
     i[n] = o[n] && function(v) {
-      return new Promise(function(resolve5, reject) {
-        v = o[n](v), settle2(resolve5, reject, v.done, v.value);
+      return new Promise(function(resolve6, reject) {
+        v = o[n](v), settle2(resolve6, reject, v.done, v.value);
       });
     };
   }
-  function settle2(resolve5, reject, d, v) {
+  function settle2(resolve6, reject, d, v) {
     Promise.resolve(v).then(function(v2) {
-      resolve5({ value: v2, done: d });
+      resolve6({ value: v2, done: d });
     }, reject);
   }
 }
@@ -24757,11 +24757,11 @@ function __metadata2(metadataKey, metadataValue) {
 }
 function __awaiter2(thisArg, _arguments, P, generator) {
   function adopt(value) {
-    return value instanceof P ? value : new P(function(resolve5) {
-      resolve5(value);
+    return value instanceof P ? value : new P(function(resolve6) {
+      resolve6(value);
     });
   }
-  return new (P || (P = Promise))(function(resolve5, reject) {
+  return new (P || (P = Promise))(function(resolve6, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -24777,7 +24777,7 @@ function __awaiter2(thisArg, _arguments, P, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve6(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -24955,14 +24955,14 @@ function __asyncValues2(o) {
   }, i);
   function verb(n) {
     i[n] = o[n] && function(v) {
-      return new Promise(function(resolve5, reject) {
-        v = o[n](v), settle2(resolve5, reject, v.done, v.value);
+      return new Promise(function(resolve6, reject) {
+        v = o[n](v), settle2(resolve6, reject, v.done, v.value);
       });
     };
   }
-  function settle2(resolve5, reject, d, v) {
+  function settle2(resolve6, reject, d, v) {
     Promise.resolve(v).then(function(v2) {
-      resolve5({ value: v2, done: d });
+      resolve6({ value: v2, done: d });
     }, reject);
   }
 }
@@ -37419,7 +37419,7 @@ var require_BufferList = __commonJS({
         this.head = this.tail = null;
         this.length = 0;
       };
-      BufferList.prototype.join = function join8(s) {
+      BufferList.prototype.join = function join9(s) {
         if (this.length === 0) return "";
         var p = this.head;
         var ret = "" + p.data;
@@ -39394,8 +39394,8 @@ var require_lib3 = __commonJS({
         return this;
       }
       var p = this.constructor;
-      return this.then(resolve6, reject2);
-      function resolve6(value) {
+      return this.then(resolve7, reject2);
+      function resolve7(value) {
         function yes() {
           return value;
         }
@@ -39548,8 +39548,8 @@ var require_lib3 = __commonJS({
       }
       return out;
     }
-    Promise2.resolve = resolve5;
-    function resolve5(value) {
+    Promise2.resolve = resolve6;
+    function resolve6(value) {
       if (value instanceof this) {
         return value;
       }
@@ -40080,10 +40080,10 @@ var require_utils3 = __commonJS({
       var promise2 = external.Promise.resolve(inputData).then(function(data) {
         var isBlob = support.blob && (data instanceof Blob || ["[object File]", "[object Blob]"].indexOf(Object.prototype.toString.call(data)) !== -1);
         if (isBlob && typeof FileReader !== "undefined") {
-          return new external.Promise(function(resolve5, reject) {
+          return new external.Promise(function(resolve6, reject) {
             var reader = new FileReader();
             reader.onload = function(e) {
-              resolve5(e.target.result);
+              resolve6(e.target.result);
             };
             reader.onerror = function(e) {
               reject(e.target.error);
@@ -40638,7 +40638,7 @@ var require_StreamHelper = __commonJS({
       }
     }
     function accumulate(helper, updateCallback) {
-      return new external.Promise(function(resolve5, reject) {
+      return new external.Promise(function(resolve6, reject) {
         var dataArray = [];
         var chunkType = helper._internalType, resultType = helper._outputType, mimeType = helper._mimeType;
         helper.on("data", function(data, meta3) {
@@ -40652,7 +40652,7 @@ var require_StreamHelper = __commonJS({
         }).on("end", function() {
           try {
             var result = transformZipOutput(resultType, concat(chunkType, dataArray), mimeType);
-            resolve5(result);
+            resolve6(result);
           } catch (e) {
             reject(e);
           }
@@ -46765,7 +46765,7 @@ var require_load = __commonJS({
     var Crc32Probe = require_Crc32Probe();
     var nodejsUtils = require_nodejsUtils();
     function checkEntryCRC32(zipEntry) {
-      return new external.Promise(function(resolve5, reject) {
+      return new external.Promise(function(resolve6, reject) {
         var worker = zipEntry.decompressed.getContentWorker().pipe(new Crc32Probe());
         worker.on("error", function(e) {
           reject(e);
@@ -46773,7 +46773,7 @@ var require_load = __commonJS({
           if (worker.streamInfo.crc32 !== zipEntry.decompressed.crc32) {
             reject(new Error("Corrupted zip : CRC32 mismatch"));
           } else {
-            resolve5();
+            resolve6();
           }
         }).resume();
       });
@@ -46871,12 +46871,12 @@ var require_lib4 = __commonJS({
 });
 
 // server/index.ts
-var import_node_crypto3 = require("node:crypto");
-var import_node_fs14 = require("node:fs");
-var import_node_http4 = require("node:http");
-var import_node_https = require("node:https");
-var import_node_os7 = require("node:os");
-var import_node_path9 = require("node:path");
+var import_node_crypto4 = require("node:crypto");
+var import_node_fs15 = require("node:fs");
+var import_node_http5 = require("node:http");
+var import_node_https2 = require("node:https");
+var import_node_os8 = require("node:os");
+var import_node_path10 = require("node:path");
 var import_node_url4 = require("node:url");
 
 // node_modules/zod/v3/helpers/util.js
@@ -55578,7 +55578,7 @@ var recursive = /* @__PURE__ */ new WeakMap();
 var NONE = 0;
 var ASSUMED = 1;
 var PROVEN = 2;
-function isRecursive(inst, stack, resolve5) {
+function isRecursive(inst, stack, resolve6) {
   const cached3 = recursive.get(inst);
   if (cached3 !== void 0)
     return cached3 ? PROVEN : NONE;
@@ -55588,7 +55588,7 @@ function isRecursive(inst, stack, resolve5) {
   let result = NONE;
   const check2 = (child) => {
     if (result !== PROVEN && child?._zod) {
-      const answer = isRecursive(child, stack, resolve5);
+      const answer = isRecursive(child, stack, resolve6);
       if (answer > result)
         result = answer;
     }
@@ -55599,7 +55599,7 @@ function isRecursive(inst, stack, resolve5) {
       const desc = Object.getOwnPropertyDescriptor(sh, key);
       if (spread && !desc.enumerable)
         continue;
-      const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve5) : NONE;
+      const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve6) : NONE;
       if (child > answer)
         answer = child;
     }
@@ -55663,7 +55663,7 @@ function isRecursive(inst, stack, resolve5) {
       break;
     // `$ZodLazy` caches its inner on the def, so a resolved edge is followed exactly
     case "lazy": {
-      const inner = def._cachedInner ?? (resolve5 ? inst._zod.innerType : void 0);
+      const inner = def._cachedInner ?? (resolve6 ? inst._zod.innerType : void 0);
       merge2(inner ? isRecursive(inner, stack, false) : ASSUMED);
       break;
     }
@@ -74103,7 +74103,7 @@ var Protocol = class {
           return;
         }
         const pollInterval = task2.pollInterval ?? this._options?.defaultTaskPollInterval ?? 1e3;
-        await new Promise((resolve5) => setTimeout(resolve5, pollInterval));
+        await new Promise((resolve6) => setTimeout(resolve6, pollInterval));
         options?.signal?.throwIfAborted();
       }
     } catch (error62) {
@@ -74120,7 +74120,7 @@ var Protocol = class {
    */
   request(request, resultSchema, options) {
     const { relatedRequestId, resumptionToken, onresumptiontoken, task, relatedTask } = options ?? {};
-    return new Promise((resolve5, reject) => {
+    return new Promise((resolve6, reject) => {
       const earlyReject = (error62) => {
         reject(error62);
       };
@@ -74198,7 +74198,7 @@ var Protocol = class {
           if (!parseResult.success) {
             reject(parseResult.error);
           } else {
-            resolve5(parseResult.data);
+            resolve6(parseResult.data);
           }
         } catch (error62) {
           reject(error62);
@@ -74460,12 +74460,12 @@ var Protocol = class {
       }
     } catch {
     }
-    return new Promise((resolve5, reject) => {
+    return new Promise((resolve6, reject) => {
       if (signal.aborted) {
         reject(new McpError(ErrorCode.InvalidRequest, "Request cancelled"));
         return;
       }
-      const timeoutId = setTimeout(resolve5, interval);
+      const timeoutId = setTimeout(resolve6, interval);
       signal.addEventListener("abort", () => {
         clearTimeout(timeoutId);
         reject(new McpError(ErrorCode.InvalidRequest, "Request cancelled"));
@@ -75596,7 +75596,7 @@ var McpServer = class {
     let task = createTaskResult.task;
     const pollInterval = task.pollInterval ?? 5e3;
     while (task.status !== "completed" && task.status !== "failed" && task.status !== "cancelled") {
-      await new Promise((resolve5) => setTimeout(resolve5, pollInterval));
+      await new Promise((resolve6) => setTimeout(resolve6, pollInterval));
       const updatedTask = await extra.taskStore.getTask(taskId);
       if (!updatedTask) {
         throw new McpError(ErrorCode.InternalError, `Task ${taskId} not found during polling`);
@@ -76260,12 +76260,12 @@ var StdioServerTransport = class {
     this.onclose?.();
   }
   send(message) {
-    return new Promise((resolve5) => {
+    return new Promise((resolve6) => {
       const json3 = serializeMessage(message);
       if (this._stdout.write(json3)) {
-        resolve5();
+        resolve6();
       } else {
-        this._stdout.once("drain", resolve5);
+        this._stdout.once("drain", resolve6);
       }
     });
   }
@@ -76704,7 +76704,7 @@ var readBodyDirect = (request) => {
     request[bodyBufferKey] = buffered;
     return Promise.resolve(buffered);
   }
-  const promise2 = new Promise((resolve5, reject) => {
+  const promise2 = new Promise((resolve6, reject) => {
     const chunks = [];
     let settled = false;
     const finish = (callback) => {
@@ -76722,7 +76722,7 @@ var readBodyDirect = (request) => {
         else if (recovered === void 0) reject(error62 ?? normalizeAbortError(request, incoming));
         else {
           request[bodyBufferKey] = recovered;
-          resolve5(recovered);
+          resolve6(recovered);
         }
       });
       return true;
@@ -76734,7 +76734,7 @@ var readBodyDirect = (request) => {
       finish(() => {
         const buffer = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks);
         request[bodyBufferKey] = buffer;
-        resolve5(buffer);
+        resolve6(buffer);
       });
     };
     const onError = (error62) => {
@@ -77297,7 +77297,7 @@ var responseViaResponseObject = async (res, outgoing, options = {}) => {
         const chunk = await readWithoutBlocking(currentReadPromise);
         if (!chunk) {
           if (i === 1) {
-            await new Promise((resolve5) => setTimeout(resolve5));
+            await new Promise((resolve6) => setTimeout(resolve6));
             maxReadCount = 3;
             continue;
           }
@@ -78032,9 +78032,9 @@ data:
       const initRequest = messages.find((m) => isInitializeRequest(m));
       const clientProtocolVersion = initRequest ? initRequest.params.protocolVersion : req.headers.get("mcp-protocol-version") ?? DEFAULT_NEGOTIATED_PROTOCOL_VERSION;
       if (this._enableJsonResponse) {
-        return new Promise((resolve5) => {
+        return new Promise((resolve6) => {
           this._streamMapping.set(streamId, {
-            resolveJson: resolve5,
+            resolveJson: resolve6,
             cleanup: () => {
               this._streamMapping.delete(streamId);
             }
@@ -78434,9 +78434,9 @@ var import_websocket_server = __toESM(require_websocket_server(), 1);
 
 // server/agy-chat.ts
 var import_node_child_process = require("node:child_process");
-var import_node_fs = require("node:fs");
-var import_node_os = require("node:os");
-var import_node_path = require("node:path");
+var import_node_fs2 = require("node:fs");
+var import_node_os2 = require("node:os");
+var import_node_path2 = require("node:path");
 
 // server/office-skills-catalog.ts
 var BUILTIN_SKILLS = [
@@ -79389,6 +79389,1191 @@ var BUILTIN_SKILLS = [
   }
 ];
 
+// server/peer-collab.ts
+var import_node_crypto = require("node:crypto");
+var import_node_fs = require("node:fs");
+var import_node_http3 = require("node:http");
+var import_node_https = require("node:https");
+var import_node_os = require("node:os");
+var import_node_path = require("node:path");
+var STATE_DIR = (0, import_node_path.join)((0, import_node_os.homedir)(), ".office-live-mcp");
+var ATTACHMENTS_DIR = (0, import_node_path.join)(STATE_DIR, "attachments");
+var PEER_CONFIG_FILE = (0, import_node_path.join)(STATE_DIR, "peer-config.json");
+var SHARED_ATT_FILE = (0, import_node_path.join)(STATE_DIR, "shared-attachments.json");
+var GRAPH_TOKEN_FILE = (0, import_node_path.join)(STATE_DIR, "ms-graph-token.json");
+var DEFAULT_PEER_PORT = 8793;
+var MAX_PEER_DOWNLOAD_BYTES = 30 * 1024 * 1024;
+var peerServer = null;
+var activePool = null;
+var certPathRef = "";
+var keyPathRef = "";
+var peerPollTimer = null;
+var peerStatusCache = {
+  online: false,
+  peerName: "",
+  lastCheckedAt: null,
+  lastError: null,
+  openFiles: [],
+  attachments: []
+};
+var incomingNotifications = [];
+var cachedGraphItems = null;
+var pendingDeviceCode = null;
+function sendJson(res, status, payload) {
+  if (res.headersSent || res.writableEnded || res.socket?.destroyed) return;
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store"
+  });
+  res.end(JSON.stringify(payload));
+}
+function readJsonBody(req, maxBytes = 1024 * 1024) {
+  return new Promise((resolvePromise, reject) => {
+    const chunks = [];
+    let bytes = 0;
+    req.on("data", (c) => {
+      bytes += c.length;
+      if (bytes > maxBytes) {
+        reject(new Error("Body too large"));
+        return;
+      }
+      chunks.push(c);
+    });
+    req.once("end", () => {
+      try {
+        const text = Buffer.concat(chunks).toString("utf8").trim();
+        resolvePromise(text ? JSON.parse(text) : {});
+      } catch {
+        reject(new Error("Invalid JSON"));
+      }
+    });
+    req.once("error", reject);
+  });
+}
+function normalizePath(p) {
+  return String(p || "").trim().replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+}
+function docBasename(docKey) {
+  if (!docKey) return "";
+  const clean = String(docKey).trim();
+  if (/^untitled-/i.test(clean)) return clean;
+  const parts = clean.split(/[\\/]/);
+  return parts[parts.length - 1] || clean;
+}
+function sanitizeFilename(raw) {
+  const base = (0, import_node_path.basename)(raw || "archivo").replace(/[<>:"/\\|?*\x00-\x1f]/g, "_");
+  return base.slice(0, 120) || "archivo";
+}
+function isInsideAttachmentsDir(filePath) {
+  const absRoot = (0, import_node_path.resolve)(ATTACHMENTS_DIR);
+  const absTarget = (0, import_node_path.resolve)(filePath);
+  const rel = (0, import_node_path.relative)(absRoot, absTarget);
+  return Boolean(rel) && !rel.startsWith("..") && (0, import_node_path.resolve)(absRoot, rel) === absTarget;
+}
+function loadPeerConfig() {
+  const defaults = {
+    enabled: false,
+    displayName: "Mi equipo",
+    pairingKey: "",
+    peerUrl: "",
+    peerPort: DEFAULT_PEER_PORT,
+    sharedFolders: [],
+    manualSharedIds: [],
+    useGraphFilter: true,
+    autoSyncAttachments: false,
+    allowRemoteRead: true,
+    graphClientId: "",
+    graphTenantId: "common"
+  };
+  try {
+    if (!(0, import_node_fs.existsSync)(PEER_CONFIG_FILE)) return defaults;
+    const parsed = JSON.parse((0, import_node_fs.readFileSync)(PEER_CONFIG_FILE, "utf8"));
+    return {
+      ...defaults,
+      ...parsed,
+      peerPort: typeof parsed.peerPort === "number" && parsed.peerPort >= 1024 && parsed.peerPort <= 65535 ? parsed.peerPort : DEFAULT_PEER_PORT,
+      sharedFolders: Array.isArray(parsed.sharedFolders) ? parsed.sharedFolders.filter((s) => typeof s === "string" && s.trim().length > 0) : [],
+      manualSharedIds: Array.isArray(parsed.manualSharedIds) ? parsed.manualSharedIds.filter((s) => typeof s === "string" && s.trim().length > 0) : []
+    };
+  } catch {
+    return defaults;
+  }
+}
+function savePeerConfig(cfg) {
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(PEER_CONFIG_FILE), { recursive: true });
+  (0, import_node_fs.writeFileSync)(PEER_CONFIG_FILE, JSON.stringify(cfg, null, 2) + "\n", "utf8");
+}
+function loadSharedAttachments() {
+  try {
+    if (!(0, import_node_fs.existsSync)(SHARED_ATT_FILE)) return [];
+    const parsed = JSON.parse((0, import_node_fs.readFileSync)(SHARED_ATT_FILE, "utf8"));
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (a) => Boolean(a && typeof a === "object" && typeof a.id === "string" && (0, import_node_fs.existsSync)(a.path))
+    );
+  } catch {
+    return [];
+  }
+}
+function saveSharedAttachments(items) {
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(SHARED_ATT_FILE), { recursive: true });
+  (0, import_node_fs.writeFileSync)(SHARED_ATT_FILE, JSON.stringify(items.slice(0, 100), null, 2) + "\n", "utf8");
+}
+function getLocalNetworkAddresses(port) {
+  const urls = [];
+  try {
+    for (const ifaces of Object.values((0, import_node_os.networkInterfaces)())) {
+      for (const iface of ifaces ?? []) {
+        if (iface.family === "IPv4" && !iface.internal) {
+          urls.push(`https://${iface.address}:${port}`);
+        }
+      }
+    }
+  } catch {
+  }
+  return urls;
+}
+function getShareReasonForDoc(docId, filePath, cfg) {
+  const config2 = cfg || loadPeerConfig();
+  if (config2.manualSharedIds.includes(docId) || filePath && config2.manualSharedIds.includes(filePath)) {
+    return "manual";
+  }
+  const fp = filePath || docId;
+  const normFp = normalizePath(fp);
+  if (normFp && !normFp.startsWith("untitled-")) {
+    for (const folder of config2.sharedFolders) {
+      const normFolder = normalizePath(folder);
+      if (!normFolder) continue;
+      if (normFp === normFolder || normFp.startsWith(normFolder + "/")) {
+        return "folder";
+      }
+    }
+    if (config2.useGraphFilter && cachedGraphItems && cachedGraphItems.items.length > 0) {
+      const base = docBasename(fp).toLowerCase();
+      const matched = cachedGraphItems.items.some((item) => {
+        if (!item.name) return false;
+        if (item.webUrl && normalizePath(item.webUrl) === normFp) return true;
+        return !item.isFolder && item.name.toLowerCase() === base;
+      });
+      if (matched) return "graph";
+    }
+  }
+  return null;
+}
+function verifyPeerKey(req, expectedKey) {
+  if (!expectedKey || expectedKey.length < 16) return false;
+  const header = req.headers["x-peer-key"];
+  const provided = typeof header === "string" ? header.trim() : "";
+  if (!provided) return false;
+  const a = Buffer.from(provided, "utf8");
+  const b = Buffer.from(expectedKey, "utf8");
+  if (a.length !== b.length) return false;
+  return (0, import_node_crypto.timingSafeEqual)(a, b);
+}
+function peerRequest(targetUrl, opts) {
+  return new Promise((resolvePromise, reject) => {
+    let parsed;
+    try {
+      parsed = new URL(targetUrl);
+    } catch {
+      reject(new Error("URL del par inv\xE1lida"));
+      return;
+    }
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      reject(new Error("Solo se permiten URLs https:// o http://"));
+      return;
+    }
+    const isHttps = parsed.protocol === "https:";
+    const fn = isHttps ? import_node_https.request : import_node_http3.request;
+    const reqOpts = {
+      protocol: parsed.protocol,
+      hostname: parsed.hostname,
+      port: parsed.port || (isHttps ? 443 : 80),
+      path: `${parsed.pathname}${parsed.search}`,
+      method: opts.method || "GET",
+      headers: opts.headers || {},
+      timeout: opts.timeoutMs || 12e3
+    };
+    if (isHttps) {
+      reqOpts.rejectUnauthorized = false;
+    }
+    const req = fn(reqOpts, (res) => {
+      const chunks = [];
+      let total = 0;
+      res.on("data", (chunk) => {
+        total += chunk.length;
+        if (total > MAX_PEER_DOWNLOAD_BYTES) {
+          req.destroy(new Error("Respuesta del par demasiado grande"));
+          return;
+        }
+        chunks.push(chunk);
+      });
+      res.once("end", () => {
+        resolvePromise({ status: res.statusCode || 0, body: Buffer.concat(chunks) });
+      });
+    });
+    req.on("timeout", () => req.destroy(new Error("Tiempo de espera agotado conectando con el par")));
+    req.on("error", reject);
+    if (opts.body) req.write(opts.body, "utf8");
+    req.end();
+  });
+}
+var READ_ONLY_WORD_SCRIPT = `
+const body = context.document.body;
+const paras = body.paragraphs;
+paras.load('items/text,items/style');
+const tables = body.tables;
+tables.load('items/rowCount,items/columnCount,items/values');
+await context.sync();
+return {
+  host: 'Word',
+  paragraphCount: paras.items.length,
+  paragraphs: paras.items.slice(0, 250).map((p, i) => ({ index: i + 1, style: p.style || '', text: p.text || '' })),
+  tables: tables.items.slice(0, 15).map((t, i) => ({
+    index: i + 1,
+    rows: t.rowCount,
+    cols: t.columnCount,
+    values: (t.values || []).slice(0, 40).map((r) => r.slice(0, 15))
+  }))
+};
+`;
+var READ_ONLY_EXCEL_SCRIPT = `
+const sheets = context.workbook.worksheets;
+sheets.load('items/name');
+await context.sync();
+const out = [];
+for (let i = 0; i < Math.min(sheets.items.length, 8); i++) {
+  const s = sheets.items[i];
+  const used = s.getUsedRangeOrNullObject(true);
+  used.load('isNullObject,address,rowCount,columnCount,values,formulas');
+  await context.sync();
+  if (used.isNullObject) {
+    out.push({ name: s.name, empty: true });
+  } else {
+    out.push({
+      name: s.name,
+      address: used.address,
+      rowCount: used.rowCount,
+      columnCount: used.columnCount,
+      values: (used.values || []).slice(0, 120).map((r) => r.slice(0, 24)),
+      formulas: (used.formulas || []).slice(0, 120).map((r) => r.slice(0, 24))
+    });
+  }
+}
+return { host: 'Excel', sheetCount: sheets.items.length, sheets: out };
+`;
+async function readLocalDocumentSafe(conn) {
+  if (!activePool || !conn.ready) throw new Error("Documento no listo");
+  const host = conn.host || "Word";
+  if (host === "Excel") {
+    return activePool.sendCommand("executeCode", { code: READ_ONLY_EXCEL_SCRIPT }, conn.ws, 2e4);
+  }
+  return activePool.sendCommand("executeCode", { code: READ_ONLY_WORD_SCRIPT }, conn.ws, 2e4);
+}
+function getAuthorizedLocalOpenFiles(cfg) {
+  if (!activePool) return [];
+  const list = [];
+  for (const [id, conn] of activePool.entries()) {
+    if (!conn.ready) continue;
+    const reason = getShareReasonForDoc(id, conn.filePath, cfg);
+    if (!reason) continue;
+    list.push({
+      id,
+      fileName: docBasename(conn.filePath || id),
+      host: conn.host || "Word",
+      ready: conn.ready,
+      sharedVia: reason,
+      peerName: cfg.displayName || "Par"
+    });
+  }
+  return list;
+}
+function getAuthorizedLocalAttachments(cfg) {
+  return loadSharedAttachments().filter((a) => {
+    if (!a.path || !isInsideAttachmentsDir(a.path) || !(0, import_node_fs.existsSync)(a.path)) return false;
+    return Boolean(getShareReasonForDoc(a.documentKey, a.documentKey, cfg));
+  });
+}
+async function handlePeerIncomingRequest(req, res) {
+  const cfg = loadPeerConfig();
+  if (!cfg.enabled) {
+    sendJson(res, 503, { error: "Peer mode disabled" });
+    return;
+  }
+  if (!verifyPeerKey(req, cfg.pairingKey)) {
+    sendJson(res, 403, { error: "Invalid or missing X-Peer-Key" });
+    return;
+  }
+  const rawUrl = req.url || "/";
+  const [pathOnly] = rawUrl.split("?");
+  if (pathOnly === "/peer/ping" && req.method === "GET") {
+    sendJson(res, 200, {
+      ok: true,
+      displayName: cfg.displayName || "Par",
+      sharedOpenCount: getAuthorizedLocalOpenFiles(cfg).length,
+      sharedAttachmentsCount: getAuthorizedLocalAttachments(cfg).length
+    });
+    return;
+  }
+  if (pathOnly === "/peer/state" && req.method === "GET") {
+    sendJson(res, 200, {
+      ok: true,
+      displayName: cfg.displayName || "Par",
+      openFiles: cfg.allowRemoteRead ? getAuthorizedLocalOpenFiles(cfg) : [],
+      attachments: getAuthorizedLocalAttachments(cfg).map((a) => ({
+        id: a.id,
+        name: a.name,
+        size: a.size,
+        ext: a.ext,
+        documentKey: a.documentKey,
+        documentName: a.documentName,
+        uploadedBy: a.uploadedBy,
+        uploadedAt: a.uploadedAt
+      }))
+    });
+    return;
+  }
+  if (pathOnly === "/peer/read-file" && req.method === "POST") {
+    if (!cfg.allowRemoteRead) {
+      sendJson(res, 403, { error: "Remote read disabled by host" });
+      return;
+    }
+    try {
+      const body = await readJsonBody(req);
+      const docId = typeof body.docId === "string" ? body.docId : "";
+      if (!docId || !activePool) {
+        sendJson(res, 404, { error: "Document not found" });
+        return;
+      }
+      let targetConn = null;
+      for (const [id, conn] of activePool.entries()) {
+        if (id === docId && conn.ready) {
+          targetConn = conn;
+          break;
+        }
+      }
+      if (!targetConn) {
+        sendJson(res, 404, { error: "Document not open" });
+        return;
+      }
+      const reason = getShareReasonForDoc(docId, targetConn.filePath, cfg);
+      if (!reason) {
+        sendJson(res, 403, { error: "Document is private (not shared)" });
+        return;
+      }
+      const data = await readLocalDocumentSafe(targetConn);
+      sendJson(res, 200, {
+        ok: true,
+        docId,
+        fileName: docBasename(targetConn.filePath || docId),
+        host: targetConn.host || "Word",
+        data
+      });
+    } catch (err) {
+      sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
+    }
+    return;
+  }
+  if (pathOnly.startsWith("/peer/attachment/") && req.method === "GET") {
+    const attId = decodeURIComponent(pathOnly.slice("/peer/attachment/".length));
+    const allowed = getAuthorizedLocalAttachments(cfg);
+    const entry = allowed.find((a) => a.id === attId);
+    if (!entry || !isInsideAttachmentsDir(entry.path) || !(0, import_node_fs.existsSync)(entry.path)) {
+      sendJson(res, 404, { error: "Shared attachment not found" });
+      return;
+    }
+    const buf = (0, import_node_fs.readFileSync)(entry.path);
+    res.writeHead(200, {
+      "Content-Type": "application/octet-stream",
+      "Content-Length": String(buf.length),
+      "X-File-Name": encodeURIComponent(entry.name),
+      "Cache-Control": "no-store"
+    });
+    res.end(buf);
+    return;
+  }
+  if (pathOnly === "/peer/notify" && req.method === "POST") {
+    try {
+      const body = await readJsonBody(req);
+      const attId = typeof body.attId === "string" ? body.attId : "";
+      const fileName = typeof body.fileName === "string" ? body.fileName : "";
+      if (!attId || !fileName) {
+        sendJson(res, 400, { error: "Missing notification fields" });
+        return;
+      }
+      const already = incomingNotifications.some((n) => n.attId === attId && !n.dismissed);
+      if (!already) {
+        const notif = {
+          id: `pn-${Date.now().toString(36)}-${(0, import_node_crypto.randomBytes)(3).toString("hex")}`,
+          peerName: typeof body.peerName === "string" && body.peerName ? body.peerName : "Par",
+          documentName: typeof body.documentName === "string" ? body.documentName : "Archivo compartido",
+          documentKey: typeof body.documentKey === "string" ? body.documentKey : "",
+          attId,
+          fileName,
+          size: typeof body.size === "number" ? body.size : 0,
+          ext: typeof body.ext === "string" ? body.ext : (0, import_node_path.extname)(fileName).toLowerCase(),
+          timestamp: (/* @__PURE__ */ new Date()).toISOString()
+        };
+        incomingNotifications.unshift(notif);
+        if (incomingNotifications.length > 30) incomingNotifications.pop();
+      }
+      sendJson(res, 200, { received: true });
+    } catch (err) {
+      sendJson(res, 400, { error: err instanceof Error ? err.message : String(err) });
+    }
+    return;
+  }
+  sendJson(res, 404, { error: "Not found" });
+}
+function syncPeerListener() {
+  const cfg = loadPeerConfig();
+  const shouldRun = Boolean(cfg.enabled && cfg.pairingKey && (0, import_node_fs.existsSync)(certPathRef) && (0, import_node_fs.existsSync)(keyPathRef));
+  if (!shouldRun) {
+    if (peerServer) {
+      try {
+        peerServer.close();
+      } catch {
+      }
+      peerServer = null;
+    }
+    if (peerPollTimer) {
+      clearInterval(peerPollTimer);
+      peerPollTimer = null;
+    }
+    return;
+  }
+  if (!peerServer) {
+    try {
+      const srv = (0, import_node_https.createServer)(
+        { cert: (0, import_node_fs.readFileSync)(certPathRef), key: (0, import_node_fs.readFileSync)(keyPathRef) },
+        (req, res) => {
+          void handlePeerIncomingRequest(req, res);
+        }
+      );
+      srv.on("error", (err) => {
+        console.error(`[peer-collab] Listener error on :${cfg.peerPort}:`, err.message);
+        if (peerServer === srv) peerServer = null;
+      });
+      srv.listen(cfg.peerPort, "0.0.0.0", () => {
+        console.error(`[peer-collab] Encrypted P2P listener active on https://0.0.0.0:${cfg.peerPort}`);
+      });
+      peerServer = srv;
+    } catch (err) {
+      console.error("[peer-collab] Failed to start listener:", err instanceof Error ? err.message : String(err));
+    }
+  }
+  if (!peerPollTimer) {
+    peerPollTimer = setInterval(() => {
+      void pollRemotePeerState();
+    }, 1e4);
+    void pollRemotePeerState();
+  }
+}
+function initPeerCollab(pool2, certPath, keyPath) {
+  activePool = pool2;
+  certPathRef = certPath;
+  keyPathRef = keyPath;
+  syncPeerListener();
+}
+async function pollRemotePeerState() {
+  const cfg = loadPeerConfig();
+  if (!cfg.enabled || !cfg.peerUrl || !cfg.pairingKey) {
+    peerStatusCache = {
+      online: false,
+      peerName: "",
+      lastCheckedAt: (/* @__PURE__ */ new Date()).toISOString(),
+      lastError: cfg.enabled ? "Falta URL del par o clave compartida" : null,
+      openFiles: [],
+      attachments: []
+    };
+    return peerStatusCache;
+  }
+  const base = cfg.peerUrl.replace(/\/+$/, "");
+  try {
+    const res = await peerRequest(`${base}/peer/state`, {
+      method: "GET",
+      headers: { "X-Peer-Key": cfg.pairingKey },
+      timeoutMs: 6e3
+    });
+    if (res.status !== 200) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const data = JSON.parse(res.body.toString("utf8"));
+    const prevIds = new Set(peerStatusCache.attachments.map((a) => a.id));
+    const nextAtts = Array.isArray(data.attachments) ? data.attachments : [];
+    for (const att of nextAtts) {
+      if (!prevIds.has(att.id) && !incomingNotifications.some((n) => n.attId === att.id)) {
+        incomingNotifications.unshift({
+          id: `pn-${Date.now().toString(36)}-${(0, import_node_crypto.randomBytes)(3).toString("hex")}`,
+          peerName: data.displayName || att.uploadedBy || "Par",
+          documentName: att.documentName || "Archivo compartido",
+          documentKey: att.documentKey || "",
+          attId: att.id,
+          fileName: att.name,
+          size: att.size || 0,
+          ext: att.ext || (0, import_node_path.extname)(att.name).toLowerCase(),
+          timestamp: att.uploadedAt || (/* @__PURE__ */ new Date()).toISOString()
+        });
+      }
+    }
+    peerStatusCache = {
+      online: true,
+      peerName: data.displayName || "Par",
+      lastCheckedAt: (/* @__PURE__ */ new Date()).toISOString(),
+      lastError: null,
+      openFiles: Array.isArray(data.openFiles) ? data.openFiles.map((f) => ({ ...f, peerName: data.displayName || f.peerName || "Par" })) : [],
+      attachments: nextAtts
+    };
+  } catch (err) {
+    peerStatusCache = {
+      ...peerStatusCache,
+      online: false,
+      lastCheckedAt: (/* @__PURE__ */ new Date()).toISOString(),
+      lastError: err instanceof Error ? err.message : String(err)
+    };
+  }
+  return peerStatusCache;
+}
+async function registerAndNotifySharedUpload(info) {
+  const cfg = loadPeerConfig();
+  if (!cfg.enabled || !info.documentKey) return false;
+  const reason = getShareReasonForDoc(info.documentKey, info.documentKey, cfg);
+  if (!reason) return false;
+  const sha256 = (0, import_node_fs.existsSync)(info.path) ? (0, import_node_crypto.createHash)("sha256").update((0, import_node_fs.readFileSync)(info.path)).digest("hex") : void 0;
+  const entry = {
+    id: info.id,
+    name: info.name,
+    path: info.path,
+    size: info.size,
+    ext: info.ext,
+    documentKey: info.documentKey,
+    documentName: docBasename(info.documentKey),
+    uploadedBy: cfg.displayName || "Par",
+    uploadedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    sha256
+  };
+  const existing = loadSharedAttachments().filter((a) => a.id !== entry.id);
+  existing.unshift(entry);
+  saveSharedAttachments(existing);
+  if (cfg.peerUrl && cfg.pairingKey) {
+    const base = cfg.peerUrl.replace(/\/+$/, "");
+    try {
+      await peerRequest(`${base}/peer/notify`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Peer-Key": cfg.pairingKey
+        },
+        body: JSON.stringify({
+          peerName: cfg.displayName || "Par",
+          documentName: entry.documentName,
+          documentKey: entry.documentKey,
+          attId: entry.id,
+          fileName: entry.name,
+          size: entry.size,
+          ext: entry.ext
+        }),
+        timeoutMs: 5e3
+      });
+    } catch {
+    }
+  }
+  return true;
+}
+async function syncPeerAttachmentToLocal(attId, sessionKey) {
+  const cfg = loadPeerConfig();
+  if (!cfg.enabled || !cfg.peerUrl || !cfg.pairingKey) {
+    throw new Error("Enlace P2P no configurado");
+  }
+  const base = cfg.peerUrl.replace(/\/+$/, "");
+  const res = await peerRequest(`${base}/peer/attachment/${encodeURIComponent(attId)}`, {
+    method: "GET",
+    headers: { "X-Peer-Key": cfg.pairingKey },
+    timeoutMs: 3e4
+  });
+  if (res.status !== 200) {
+    throw new Error(`No se pudo descargar el adjunto del par (HTTP ${res.status})`);
+  }
+  const meta3 = peerStatusCache.attachments.find((a) => a.id === attId) || incomingNotifications.find((n) => n.attId === attId);
+  const rawName = meta3 && ("name" in meta3 ? meta3.name : meta3.fileName) || `${attId}.bin`;
+  const safeName = sanitizeFilename(rawName);
+  const safeKey = /^[a-zA-Z0-9_-]{4,64}$/.test(sessionKey) ? sessionKey : "peer-shared";
+  const dir = (0, import_node_path.join)(ATTACHMENTS_DIR, safeKey);
+  (0, import_node_fs.mkdirSync)(dir, { recursive: true });
+  const uniqueId = `peer-${Date.now()}-${safeName}`;
+  const fullPath = (0, import_node_path.join)(dir, uniqueId);
+  (0, import_node_fs.writeFileSync)(fullPath, res.body);
+  for (const n of incomingNotifications) {
+    if (n.attId === attId) {
+      n.syncedLocalPath = fullPath;
+      n.dismissed = true;
+    }
+  }
+  return {
+    id: uniqueId,
+    name: safeName,
+    path: fullPath,
+    size: res.body.length,
+    ext: (0, import_node_path.extname)(safeName).toLowerCase(),
+    fromPeer: peerStatusCache.peerName || "Par"
+  };
+}
+function formatPeerDocAsMarkdown(fileName, host, peerName, data) {
+  const lines = [
+    `# Documento abierto en equipo remoto (${peerName})`,
+    `- Archivo: \`${fileName}\``,
+    `- Aplicaci\xF3n: ${host}`,
+    `- Modo: Solo lectura (instant\xE1nea en vivo v\xEDa P2P)`,
+    ""
+  ];
+  if (host === "Excel" && Array.isArray(data.sheets)) {
+    for (const s of data.sheets) {
+      lines.push(`## Hoja: ${String(s.name || "")}`);
+      if (s.empty) {
+        lines.push("*(Hoja vac\xEDa)*", "");
+        continue;
+      }
+      lines.push(`Rango usado: \`${String(s.address || "")}\` (${String(s.rowCount || 0)}\xD7${String(s.columnCount || 0)})`, "");
+      const vals = Array.isArray(s.values) ? s.values : [];
+      for (const row of vals) {
+        lines.push("| " + row.map((c) => String(c ?? "").replace(/\|/g, "/")).join(" | ") + " |");
+      }
+      lines.push("");
+    }
+  } else {
+    const paras = Array.isArray(data.paragraphs) ? data.paragraphs : [];
+    for (const p of paras) {
+      const txt = String(p.text || "").trim();
+      if (!txt) continue;
+      lines.push(`[P\xE1rrafo #${String(p.index || "")}${p.style ? ` \xB7 ${String(p.style)}` : ""}] ${txt}`);
+    }
+    const tables = Array.isArray(data.tables) ? data.tables : [];
+    if (tables.length > 0) {
+      lines.push("", "## Tablas");
+      for (const t of tables) {
+        lines.push(`### Tabla #${String(t.index || "")} (${String(t.rows || 0)}\xD7${String(t.cols || 0)})`);
+        const vals = Array.isArray(t.values) ? t.values : [];
+        for (const row of vals) {
+          lines.push("| " + row.map((c) => String(c ?? "").replace(/\|/g, "/")).join(" | ") + " |");
+        }
+        lines.push("");
+      }
+    }
+  }
+  return lines.join("\n");
+}
+async function fetchPeerOpenFileSnapshot(docId, sessionKey) {
+  const cfg = loadPeerConfig();
+  if (!cfg.enabled || !cfg.peerUrl || !cfg.pairingKey) {
+    throw new Error("Enlace P2P no configurado");
+  }
+  const base = cfg.peerUrl.replace(/\/+$/, "");
+  const res = await peerRequest(`${base}/peer/read-file`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Peer-Key": cfg.pairingKey
+    },
+    body: JSON.stringify({ docId }),
+    timeoutMs: 25e3
+  });
+  if (res.status !== 200) {
+    throw new Error(`Error leyendo documento remoto (HTTP ${res.status})`);
+  }
+  const parsed = JSON.parse(res.body.toString("utf8"));
+  const peerName = peerStatusCache.peerName || "Par";
+  const fileName = parsed.fileName || docBasename(docId);
+  const md = formatPeerDocAsMarkdown(fileName, parsed.host || "Word", peerName, parsed.data || {});
+  const dir = (0, import_node_path.join)(ATTACHMENTS_DIR, "peer-live");
+  (0, import_node_fs.mkdirSync)(dir, { recursive: true });
+  const safeSnapName = sanitizeFilename(`${peerName}-${fileName}.md`);
+  const fullPath = (0, import_node_path.join)(dir, safeSnapName);
+  (0, import_node_fs.writeFileSync)(fullPath, md, "utf8");
+  return {
+    id: `peerlive-${Date.now()}-${safeSnapName}`,
+    name: `${fileName} (${peerName})`,
+    path: fullPath,
+    size: Buffer.byteLength(md, "utf8"),
+    ext: ".md",
+    fromPeer: peerName
+  };
+}
+function getPeerOpenFilesSummary() {
+  return peerStatusCache.online ? peerStatusCache.openFiles : [];
+}
+function loadGraphToken() {
+  try {
+    if (!(0, import_node_fs.existsSync)(GRAPH_TOKEN_FILE)) return null;
+    const parsed = JSON.parse((0, import_node_fs.readFileSync)(GRAPH_TOKEN_FILE, "utf8"));
+    if (!parsed || !parsed.accessToken) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+function saveGraphToken(tok) {
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(GRAPH_TOKEN_FILE), { recursive: true });
+  (0, import_node_fs.writeFileSync)(GRAPH_TOKEN_FILE, JSON.stringify(tok, null, 2) + "\n", "utf8");
+}
+async function httpsPostForm(url2, params) {
+  const body = new URLSearchParams(params).toString();
+  const res = await new Promise((resolvePromise, reject) => {
+    const parsed = new URL(url2);
+    const req = (0, import_node_https.request)(
+      {
+        protocol: parsed.protocol,
+        hostname: parsed.hostname,
+        port: 443,
+        path: `${parsed.pathname}${parsed.search}`,
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Content-Length": String(Buffer.byteLength(body))
+        },
+        timeout: 15e3
+      },
+      (r) => {
+        const chunks = [];
+        r.on("data", (c) => chunks.push(c));
+        r.once("end", () => resolvePromise({ status: r.statusCode || 0, body: Buffer.concat(chunks) }));
+      }
+    );
+    req.on("error", reject);
+    req.write(body);
+    req.end();
+  });
+  let json3 = {};
+  try {
+    json3 = JSON.parse(res.body.toString("utf8"));
+  } catch {
+    json3 = { raw: res.body.toString("utf8") };
+  }
+  return { status: res.status, json: json3 };
+}
+async function httpsGetWithBearer(url2, bearer, maxRedirects = 4) {
+  return new Promise((resolvePromise, reject) => {
+    const parsed = new URL(url2);
+    const req = (0, import_node_https.request)(
+      {
+        protocol: parsed.protocol,
+        hostname: parsed.hostname,
+        port: 443,
+        path: `${parsed.pathname}${parsed.search}`,
+        method: "GET",
+        headers: bearer ? { Authorization: `Bearer ${bearer}` } : {},
+        timeout: 25e3
+      },
+      (r) => {
+        const code = r.statusCode || 0;
+        if ((code === 301 || code === 302 || code === 307) && r.headers.location && maxRedirects > 0) {
+          r.resume();
+          httpsGetWithBearer(r.headers.location, "", maxRedirects - 1).then(resolvePromise, reject);
+          return;
+        }
+        const chunks = [];
+        let total = 0;
+        r.on("data", (c) => {
+          total += c.length;
+          if (total > MAX_PEER_DOWNLOAD_BYTES) {
+            req.destroy(new Error("Archivo de OneDrive demasiado grande (m\xE1x. 30 MB)"));
+            return;
+          }
+          chunks.push(c);
+        });
+        r.once("end", () => resolvePromise({ status: code, body: Buffer.concat(chunks) }));
+      }
+    );
+    req.on("error", reject);
+    req.end();
+  });
+}
+async function ensureValidGraphAccessToken() {
+  const tok = loadGraphToken();
+  if (!tok) throw new Error("No hay sesi\xF3n activa de Outlook / Microsoft 365.");
+  if (Date.now() < tok.expiresAt - 6e4) return tok;
+  if (!tok.refreshToken) throw new Error("Sesi\xF3n de Microsoft expirada. Vuelve a conectar.");
+  const tenant = tok.tenantId || "common";
+  const { status, json: json3 } = await httpsPostForm(
+    `https://login.microsoftonline.com/${encodeURIComponent(tenant)}/oauth2/v2.0/token`,
+    {
+      grant_type: "refresh_token",
+      client_id: tok.clientId,
+      refresh_token: tok.refreshToken,
+      scope: "offline_access User.Read Files.Read.All"
+    }
+  );
+  if (status !== 200 || typeof json3.access_token !== "string") {
+    throw new Error(String(json3.error_description || json3.error || "Error renovando token de Microsoft"));
+  }
+  const updated = {
+    ...tok,
+    accessToken: json3.access_token,
+    refreshToken: typeof json3.refresh_token === "string" ? json3.refresh_token : tok.refreshToken,
+    expiresAt: Date.now() + Number(json3.expires_in || 3600) * 1e3
+  };
+  saveGraphToken(updated);
+  return updated;
+}
+async function startGraphDeviceFlow(clientId, tenantId) {
+  const tenant = tenantId.trim() || "common";
+  const cid = clientId.trim();
+  if (!cid) throw new Error("Introduce tu Client ID de aplicaci\xF3n p\xFAblica de Microsoft Entra ID.");
+  const { status, json: json3 } = await httpsPostForm(
+    `https://login.microsoftonline.com/${encodeURIComponent(tenant)}/oauth2/v2.0/devicecode`,
+    {
+      client_id: cid,
+      scope: "offline_access User.Read Files.Read.All"
+    }
+  );
+  if (status !== 200 || typeof json3.device_code !== "string") {
+    throw new Error(String(json3.error_description || json3.error || "No se pudo iniciar el flujo Device Code de Microsoft."));
+  }
+  pendingDeviceCode = {
+    deviceCode: json3.device_code,
+    userCode: String(json3.user_code || ""),
+    verificationUri: String(json3.verification_uri || "https://microsoft.com/devicelogin"),
+    message: String(json3.message || ""),
+    expiresAt: Date.now() + Number(json3.expires_in || 900) * 1e3,
+    intervalSec: Number(json3.interval || 5),
+    clientId: cid,
+    tenantId: tenant
+  };
+  return pendingDeviceCode;
+}
+async function pollGraphDeviceFlow() {
+  if (!pendingDeviceCode) throw new Error("No hay ning\xFAn c\xF3digo de inicio de sesi\xF3n pendiente.");
+  if (Date.now() > pendingDeviceCode.expiresAt) {
+    pendingDeviceCode = null;
+    throw new Error("El c\xF3digo expir\xF3. Pulsa \xABConectar cuenta Outlook / M365\xBB de nuevo.");
+  }
+  const dc = pendingDeviceCode;
+  const { status, json: json3 } = await httpsPostForm(
+    `https://login.microsoftonline.com/${encodeURIComponent(dc.tenantId)}/oauth2/v2.0/token`,
+    {
+      grant_type: "urn:ietf:params:oauth:grant-type:device_code",
+      client_id: dc.clientId,
+      device_code: dc.deviceCode
+    }
+  );
+  if (status !== 200) {
+    if (json3.error === "authorization_pending" || json3.error === "slow_down") {
+      return { status: "pending" };
+    }
+    pendingDeviceCode = null;
+    throw new Error(String(json3.error_description || json3.error || "Error autenticando con Microsoft"));
+  }
+  const accessToken = String(json3.access_token || "");
+  let accountEmail = "";
+  let accountName = "";
+  try {
+    const meRes = await httpsGetWithBearer("https://graph.microsoft.com/v1.0/me?$select=displayName,mail,userPrincipalName", accessToken);
+    if (meRes.status === 200) {
+      const me = JSON.parse(meRes.body.toString("utf8"));
+      accountName = me.displayName || "";
+      accountEmail = me.mail || me.userPrincipalName || "";
+    }
+  } catch {
+  }
+  saveGraphToken({
+    accessToken,
+    refreshToken: typeof json3.refresh_token === "string" ? json3.refresh_token : void 0,
+    expiresAt: Date.now() + Number(json3.expires_in || 3600) * 1e3,
+    accountEmail,
+    accountName,
+    clientId: dc.clientId,
+    tenantId: dc.tenantId
+  });
+  pendingDeviceCode = null;
+  cachedGraphItems = null;
+  return { status: "connected", accountEmail, accountName };
+}
+async function fetchGraphSharedWithMe(forceRefresh = false) {
+  if (!forceRefresh && cachedGraphItems && Date.now() - cachedGraphItems.fetchedAt < 6e4) {
+    return cachedGraphItems.items;
+  }
+  const tok = await ensureValidGraphAccessToken();
+  const res = await httpsGetWithBearer(
+    "https://graph.microsoft.com/v1.0/me/drive/sharedWithMe?$top=50",
+    tok.accessToken
+  );
+  if (res.status !== 200) {
+    throw new Error(`Microsoft Graph devolvi\xF3 HTTP ${res.status}`);
+  }
+  const parsed = JSON.parse(res.body.toString("utf8"));
+  const rawList = Array.isArray(parsed.value) ? parsed.value : [];
+  const items = rawList.map((it) => {
+    const remote = it.remoteItem && typeof it.remoteItem === "object" ? it.remoteItem : it;
+    const parentRef = remote.parentReference && typeof remote.parentReference === "object" ? remote.parentReference : {};
+    const shared = remote.shared && typeof remote.shared === "object" ? remote.shared : {};
+    const owner = shared.owner && typeof shared.owner === "object" ? shared.owner : {};
+    const user = owner.user && typeof owner.user === "object" ? owner.user : {};
+    const fileObj = remote.file && typeof remote.file === "object" ? remote.file : {};
+    return {
+      id: String(it.id || remote.id || ""),
+      driveId: String(parentRef.driveId || ""),
+      itemId: String(remote.id || it.id || ""),
+      name: String(it.name || remote.name || "Archivo compartido"),
+      size: Number(it.size || remote.size || 0),
+      webUrl: String(remote.webUrl || it.webUrl || ""),
+      lastModified: String(it.lastModifiedDateTime || remote.lastModifiedDateTime || ""),
+      ownerName: String(user.displayName || ""),
+      ownerEmail: String(user.email || ""),
+      isFolder: Boolean(remote.folder || it.folder),
+      mimeType: String(fileObj.mimeType || "")
+    };
+  });
+  cachedGraphItems = { items, fetchedAt: Date.now() };
+  return items;
+}
+async function downloadGraphSharedFile(driveId, itemId, fileName, sessionKey) {
+  const tok = await ensureValidGraphAccessToken();
+  const url2 = driveId ? `https://graph.microsoft.com/v1.0/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(itemId)}/content` : `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(itemId)}/content`;
+  const res = await httpsGetWithBearer(url2, tok.accessToken);
+  if (res.status !== 200) {
+    throw new Error(`No se pudo descargar desde OneDrive/Outlook (HTTP ${res.status})`);
+  }
+  const safeName = sanitizeFilename(fileName || "archivo-compartido");
+  const safeKey = /^[a-zA-Z0-9_-]{4,64}$/.test(sessionKey) ? sessionKey : "shared-graph";
+  const dir = (0, import_node_path.join)(ATTACHMENTS_DIR, safeKey);
+  (0, import_node_fs.mkdirSync)(dir, { recursive: true });
+  const uniqueId = `m365-${Date.now()}-${safeName}`;
+  const fullPath = (0, import_node_path.join)(dir, uniqueId);
+  (0, import_node_fs.writeFileSync)(fullPath, res.body);
+  return {
+    id: uniqueId,
+    name: safeName,
+    path: fullPath,
+    size: res.body.length,
+    ext: (0, import_node_path.extname)(safeName).toLowerCase()
+  };
+}
+async function handleCollabApi(req, res, subPath, rawUrl) {
+  if (subPath === "/collab/status" && req.method === "GET") {
+    const cfg = loadPeerConfig();
+    const force = rawUrl.includes("refresh=1");
+    if (force && cfg.enabled && cfg.peerUrl) {
+      await pollRemotePeerState();
+    }
+    const graphTok = loadGraphToken();
+    const localFiles = [];
+    if (activePool) {
+      for (const [id, conn] of activePool.entries()) {
+        localFiles.push({
+          id,
+          filePath: conn.filePath,
+          fileName: docBasename(conn.filePath || id),
+          host: conn.host || "Word",
+          ready: conn.ready,
+          sharedReason: getShareReasonForDoc(id, conn.filePath, cfg)
+        });
+      }
+    }
+    sendJson(res, 200, {
+      config: cfg,
+      listenerRunning: Boolean(peerServer),
+      localUrls: getLocalNetworkAddresses(cfg.peerPort),
+      localFiles,
+      peer: peerStatusCache,
+      notifications: incomingNotifications.filter((n) => !n.dismissed).slice(0, 15),
+      graph: {
+        connected: Boolean(graphTok),
+        accountEmail: graphTok?.accountEmail || "",
+        accountName: graphTok?.accountName || "",
+        pendingCode: pendingDeviceCode && Date.now() < pendingDeviceCode.expiresAt ? {
+          userCode: pendingDeviceCode.userCode,
+          verificationUri: pendingDeviceCode.verificationUri,
+          message: pendingDeviceCode.message
+        } : null,
+        cachedCount: cachedGraphItems ? cachedGraphItems.items.length : 0
+      }
+    });
+    return true;
+  }
+  if (subPath === "/collab/config" && req.method === "POST") {
+    try {
+      const body = await readJsonBody(req);
+      const prev = loadPeerConfig();
+      const next = {
+        ...prev,
+        enabled: typeof body.enabled === "boolean" ? body.enabled : prev.enabled,
+        displayName: typeof body.displayName === "string" && body.displayName.trim() ? body.displayName.trim().slice(0, 40) : prev.displayName,
+        pairingKey: typeof body.pairingKey === "string" ? body.pairingKey.trim().slice(0, 128) : prev.pairingKey,
+        peerUrl: typeof body.peerUrl === "string" ? body.peerUrl.trim().slice(0, 200) : prev.peerUrl,
+        peerPort: typeof body.peerPort === "number" && body.peerPort >= 1024 && body.peerPort <= 65535 ? body.peerPort : prev.peerPort,
+        sharedFolders: Array.isArray(body.sharedFolders) ? body.sharedFolders.filter((s) => typeof s === "string" && s.trim().length > 0).map((s) => s.trim()) : prev.sharedFolders,
+        useGraphFilter: typeof body.useGraphFilter === "boolean" ? body.useGraphFilter : prev.useGraphFilter,
+        autoSyncAttachments: typeof body.autoSyncAttachments === "boolean" ? body.autoSyncAttachments : prev.autoSyncAttachments,
+        allowRemoteRead: typeof body.allowRemoteRead === "boolean" ? body.allowRemoteRead : prev.allowRemoteRead,
+        graphClientId: typeof body.graphClientId === "string" ? body.graphClientId.trim() : prev.graphClientId,
+        graphTenantId: typeof body.graphTenantId === "string" && body.graphTenantId.trim() ? body.graphTenantId.trim() : prev.graphTenantId
+      };
+      if (next.enabled && !next.pairingKey) {
+        next.pairingKey = (0, import_node_crypto.randomBytes)(24).toString("hex");
+      }
+      const portChanged = prev.peerPort !== next.peerPort;
+      savePeerConfig(next);
+      if (portChanged && peerServer) {
+        try {
+          peerServer.close();
+        } catch {
+        }
+        peerServer = null;
+      }
+      syncPeerListener();
+      if (next.enabled && next.peerUrl) {
+        await pollRemotePeerState();
+      }
+      sendJson(res, 200, { saved: true, config: next, listenerRunning: Boolean(peerServer), peer: peerStatusCache });
+    } catch (err) {
+      sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
+    }
+    return true;
+  }
+  if (subPath === "/collab/generate-key" && req.method === "POST") {
+    const cfg = loadPeerConfig();
+    cfg.pairingKey = (0, import_node_crypto.randomBytes)(24).toString("hex");
+    savePeerConfig(cfg);
+    syncPeerListener();
+    sendJson(res, 200, { pairingKey: cfg.pairingKey });
+    return true;
+  }
+  if (subPath === "/collab/toggle-file" && req.method === "POST") {
+    try {
+      const body = await readJsonBody(req);
+      const docId = typeof body.docId === "string" ? body.docId.trim() : "";
+      const share = Boolean(body.share);
+      if (!docId) {
+        sendJson(res, 400, { error: "Missing docId" });
+        return true;
+      }
+      const cfg = loadPeerConfig();
+      const set2 = new Set(cfg.manualSharedIds);
+      if (share) set2.add(docId);
+      else set2.delete(docId);
+      cfg.manualSharedIds = [...set2];
+      savePeerConfig(cfg);
+      sendJson(res, 200, { saved: true, docId, shared: share });
+    } catch (err) {
+      sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
+    }
+    return true;
+  }
+  if (subPath === "/collab/sync-attachment" && req.method === "POST") {
+    try {
+      const body = await readJsonBody(req);
+      const attId = typeof body.attId === "string" ? body.attId : "";
+      const sessionKey = typeof body.sessionKey === "string" ? body.sessionKey : "peer-shared";
+      if (!attId) {
+        sendJson(res, 400, { error: "Missing attId" });
+        return true;
+      }
+      const synced = await syncPeerAttachmentToLocal(attId, sessionKey);
+      sendJson(res, 200, { synced: true, attachment: synced });
+    } catch (err) {
+      sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
+    }
+    return true;
+  }
+  if (subPath === "/collab/dismiss-notification" && req.method === "POST") {
+    try {
+      const body = await readJsonBody(req);
+      const id = typeof body.id === "string" ? body.id : "";
+      for (const n of incomingNotifications) {
+        if (!id || n.id === id) n.dismissed = true;
+      }
+      sendJson(res, 200, { dismissed: true });
+    } catch (err) {
+      sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
+    }
+    return true;
+  }
+  if (subPath === "/collab/read-peer-doc" && req.method === "POST") {
+    try {
+      const body = await readJsonBody(req);
+      const docId = typeof body.docId === "string" ? body.docId : "";
+      const sessionKey = typeof body.sessionKey === "string" ? body.sessionKey : "peer-live";
+      if (!docId) {
+        sendJson(res, 400, { error: "Missing docId" });
+        return true;
+      }
+      const snap = await fetchPeerOpenFileSnapshot(docId, sessionKey);
+      sendJson(res, 200, { ok: true, attachment: snap });
+    } catch (err) {
+      sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
+    }
+    return true;
+  }
+  if (subPath === "/collab/graph/start" && req.method === "POST") {
+    try {
+      const body = await readJsonBody(req);
+      const cfg = loadPeerConfig();
+      const clientId = typeof body.clientId === "string" && body.clientId.trim() ? body.clientId.trim() : cfg.graphClientId;
+      const tenantId = typeof body.tenantId === "string" && body.tenantId.trim() ? body.tenantId.trim() : cfg.graphTenantId;
+      cfg.graphClientId = clientId;
+      cfg.graphTenantId = tenantId;
+      savePeerConfig(cfg);
+      const dc = await startGraphDeviceFlow(clientId, tenantId);
+      sendJson(res, 200, {
+        userCode: dc.userCode,
+        verificationUri: dc.verificationUri,
+        message: dc.message
+      });
+    } catch (err) {
+      sendJson(res, 400, { error: err instanceof Error ? err.message : String(err) });
+    }
+    return true;
+  }
+  if (subPath === "/collab/graph/poll" && req.method === "POST") {
+    try {
+      const resPoll = await pollGraphDeviceFlow();
+      sendJson(res, 200, resPoll);
+    } catch (err) {
+      sendJson(res, 400, { error: err instanceof Error ? err.message : String(err) });
+    }
+    return true;
+  }
+  if (subPath === "/collab/graph/disconnect" && req.method === "POST") {
+    try {
+      if ((0, import_node_fs.existsSync)(GRAPH_TOKEN_FILE)) (0, import_node_fs.unlinkSync)(GRAPH_TOKEN_FILE);
+      cachedGraphItems = null;
+      pendingDeviceCode = null;
+      sendJson(res, 200, { disconnected: true });
+    } catch (err) {
+      sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
+    }
+    return true;
+  }
+  if (subPath === "/collab/graph/shared-with-me" && req.method === "GET") {
+    try {
+      const force = rawUrl.includes("refresh=1");
+      const items = await fetchGraphSharedWithMe(force);
+      sendJson(res, 200, { items });
+    } catch (err) {
+      sendJson(res, 400, { error: err instanceof Error ? err.message : String(err) });
+    }
+    return true;
+  }
+  if (subPath === "/collab/graph/download" && req.method === "POST") {
+    try {
+      const body = await readJsonBody(req);
+      const driveId = typeof body.driveId === "string" ? body.driveId : "";
+      const itemId = typeof body.itemId === "string" ? body.itemId : "";
+      const name = typeof body.name === "string" ? body.name : "archivo-compartido";
+      const sessionKey = typeof body.sessionKey === "string" ? body.sessionKey : "shared-graph";
+      if (!itemId) {
+        sendJson(res, 400, { error: "Missing itemId" });
+        return true;
+      }
+      const att = await downloadGraphSharedFile(driveId, itemId, name, sessionKey);
+      sendJson(res, 200, { ok: true, attachment: att });
+    } catch (err) {
+      sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
+    }
+    return true;
+  }
+  return false;
+}
+
 // server/agy-chat.ts
 var MOUNT_PATH = "/agy";
 var MAX_BODY_BYTES = 1024 * 1024;
@@ -79396,24 +80581,24 @@ var MAX_UPLOAD_BODY_BYTES = 35 * 1024 * 1024;
 var MODEL_CACHE_TTL_MS = 12e4;
 var USAGE_CACHE_TTL_MS = 2e4;
 var WEEKLY_INTERVAL_MS = 7 * 24 * 60 * 60 * 1e3;
-var MAINTENANCE_FILE = (0, import_node_path.join)((0, import_node_os.homedir)(), ".office-live-mcp", "maintenance.json");
-var ATTACHMENTS_DIR = (0, import_node_path.join)((0, import_node_os.homedir)(), ".office-live-mcp", "attachments");
-var CHATS_FILE = (0, import_node_path.join)((0, import_node_os.homedir)(), ".office-live-mcp", "chats.json");
-var SKILLS_FILE = (0, import_node_path.join)((0, import_node_os.homedir)(), ".office-live-mcp", "skills.json");
-var INSTRUCTIONS_FILE = (0, import_node_path.join)((0, import_node_os.homedir)(), ".office-live-mcp", "instructions.json");
+var MAINTENANCE_FILE = (0, import_node_path2.join)((0, import_node_os2.homedir)(), ".office-live-mcp", "maintenance.json");
+var ATTACHMENTS_DIR2 = (0, import_node_path2.join)((0, import_node_os2.homedir)(), ".office-live-mcp", "attachments");
+var CHATS_FILE = (0, import_node_path2.join)((0, import_node_os2.homedir)(), ".office-live-mcp", "chats.json");
+var SKILLS_FILE = (0, import_node_path2.join)((0, import_node_os2.homedir)(), ".office-live-mcp", "skills.json");
+var INSTRUCTIONS_FILE = (0, import_node_path2.join)((0, import_node_os2.homedir)(), ".office-live-mcp", "instructions.json");
 var MAX_SAVED_CHATS = 60;
 var cachedModels = null;
 var cachedUsage = null;
 var activeProc = null;
 function findAgyBin() {
-  if (process.env.AGY_BIN && (0, import_node_fs.existsSync)(process.env.AGY_BIN)) {
+  if (process.env.AGY_BIN && (0, import_node_fs2.existsSync)(process.env.AGY_BIN)) {
     return process.env.AGY_BIN;
   }
-  const candidate = process.platform === "win32" ? (0, import_node_path.join)((0, import_node_os.homedir)(), "AppData", "Local", "agy", "bin", "agy.exe") : (0, import_node_path.join)((0, import_node_os.homedir)(), ".local", "bin", "agy");
-  if ((0, import_node_fs.existsSync)(candidate)) return candidate;
+  const candidate = process.platform === "win32" ? (0, import_node_path2.join)((0, import_node_os2.homedir)(), "AppData", "Local", "agy", "bin", "agy.exe") : (0, import_node_path2.join)((0, import_node_os2.homedir)(), ".local", "bin", "agy");
+  if ((0, import_node_fs2.existsSync)(candidate)) return candidate;
   return "agy";
 }
-function sendJson(res, status, payload) {
+function sendJson2(res, status, payload) {
   if (res.headersSent || res.writableEnded || res.socket?.destroyed) return;
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
@@ -79428,8 +80613,8 @@ data: ${JSON.stringify(data)}
 
 `);
 }
-function readJsonBody(req, maxBytes = MAX_BODY_BYTES) {
-  return new Promise((resolve5, reject) => {
+function readJsonBody2(req, maxBytes = MAX_BODY_BYTES) {
+  return new Promise((resolve6, reject) => {
     const chunks = [];
     let bytes = 0;
     req.on("data", (chunk) => {
@@ -79443,7 +80628,7 @@ function readJsonBody(req, maxBytes = MAX_BODY_BYTES) {
     req.once("end", () => {
       try {
         const text = Buffer.concat(chunks).toString("utf8").trim();
-        resolve5(text ? JSON.parse(text) : {});
+        resolve6(text ? JSON.parse(text) : {});
       } catch {
         reject(new Error("Invalid JSON"));
       }
@@ -79451,59 +80636,70 @@ function readJsonBody(req, maxBytes = MAX_BODY_BYTES) {
     req.once("error", reject);
   });
 }
-function sanitizeFilename(raw) {
-  const base = (0, import_node_path.basename)(raw || "archivo").replace(/[<>:"/\\|?*\x00-\x1f]/g, "_");
+function sanitizeFilename2(raw) {
+  const base = (0, import_node_path2.basename)(raw || "archivo").replace(/[<>:"/\\|?*\x00-\x1f]/g, "_");
   return base.slice(0, 120) || "archivo";
 }
-function isInsideAttachmentsDir(filePath) {
-  const absRoot = (0, import_node_path.resolve)(ATTACHMENTS_DIR);
-  const absTarget = (0, import_node_path.resolve)(filePath);
-  const rel = (0, import_node_path.relative)(absRoot, absTarget);
-  return Boolean(rel) && !rel.startsWith("..") && (0, import_node_path.resolve)(absRoot, rel) === absTarget;
+function isInsideAttachmentsDir2(filePath) {
+  const absRoot = (0, import_node_path2.resolve)(ATTACHMENTS_DIR2);
+  const absTarget = (0, import_node_path2.resolve)(filePath);
+  const rel = (0, import_node_path2.relative)(absRoot, absTarget);
+  return Boolean(rel) && !rel.startsWith("..") && (0, import_node_path2.resolve)(absRoot, rel) === absTarget;
 }
 async function handleUpload(req, res) {
   if (req.method !== "POST") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return;
   }
   let body;
   try {
-    body = await readJsonBody(req, MAX_UPLOAD_BODY_BYTES);
+    body = await readJsonBody2(req, MAX_UPLOAD_BODY_BYTES);
   } catch (err) {
-    sendJson(res, 413, { error: err instanceof Error ? err.message : "Upload error" });
+    sendJson2(res, 413, { error: err instanceof Error ? err.message : "Upload error" });
     return;
   }
   const rawName = typeof body.filename === "string" ? body.filename : "";
   const rawBase64 = typeof body.contentBase64 === "string" ? body.contentBase64 : "";
   const sessionKey = typeof body.sessionKey === "string" && /^[a-zA-Z0-9_-]{4,64}$/.test(body.sessionKey) ? body.sessionKey : "default";
+  const documentKey = typeof body.documentKey === "string" ? body.documentKey.trim() : "";
   if (!rawName || !rawBase64) {
-    sendJson(res, 400, { error: "Faltan filename o contentBase64" });
+    sendJson2(res, 400, { error: "Faltan filename o contentBase64" });
     return;
   }
   try {
     const cleanB64 = rawBase64.includes(",") ? rawBase64.slice(rawBase64.indexOf(",") + 1) : rawBase64;
     const buf = Buffer.from(cleanB64, "base64");
-    const safeName = sanitizeFilename(rawName);
-    const dir = (0, import_node_path.join)(ATTACHMENTS_DIR, sessionKey);
-    (0, import_node_fs.mkdirSync)(dir, { recursive: true });
+    const safeName = sanitizeFilename2(rawName);
+    const dir = (0, import_node_path2.join)(ATTACHMENTS_DIR2, sessionKey);
+    (0, import_node_fs2.mkdirSync)(dir, { recursive: true });
     const uniqueName = `${Date.now()}-${safeName}`;
-    const fullPath = (0, import_node_path.join)(dir, uniqueName);
-    (0, import_node_fs.writeFileSync)(fullPath, buf);
-    sendJson(res, 200, {
+    const fullPath = (0, import_node_path2.join)(dir, uniqueName);
+    (0, import_node_fs2.writeFileSync)(fullPath, buf);
+    const ext = (0, import_node_path2.extname)(safeName).toLowerCase();
+    const sharedWithPeer = await registerAndNotifySharedUpload({
       id: uniqueName,
       name: safeName,
       path: fullPath,
       size: buf.length,
-      ext: (0, import_node_path.extname)(safeName).toLowerCase()
+      ext,
+      documentKey
+    });
+    sendJson2(res, 200, {
+      id: uniqueName,
+      name: safeName,
+      path: fullPath,
+      size: buf.length,
+      ext,
+      sharedWithPeer
     });
   } catch (err) {
-    sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
+    sendJson2(res, 500, { error: err instanceof Error ? err.message : String(err) });
   }
 }
 function loadAllChats() {
   try {
-    if (!(0, import_node_fs.existsSync)(CHATS_FILE)) return [];
-    const parsed = JSON.parse((0, import_node_fs.readFileSync)(CHATS_FILE, "utf8"));
+    if (!(0, import_node_fs2.existsSync)(CHATS_FILE)) return [];
+    const parsed = JSON.parse((0, import_node_fs2.readFileSync)(CHATS_FILE, "utf8"));
     if (!Array.isArray(parsed)) return [];
     return parsed.filter((c) => Boolean(c && typeof c === "object" && typeof c.id === "string"));
   } catch {
@@ -79512,8 +80708,8 @@ function loadAllChats() {
 }
 function saveAllChats(chats) {
   const sorted = chats.slice().sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime()).slice(0, MAX_SAVED_CHATS);
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(CHATS_FILE), { recursive: true });
-  (0, import_node_fs.writeFileSync)(CHATS_FILE, JSON.stringify(sorted, null, 2) + "\n", "utf8");
+  (0, import_node_fs2.mkdirSync)((0, import_node_path2.dirname)(CHATS_FILE), { recursive: true });
+  (0, import_node_fs2.writeFileSync)(CHATS_FILE, JSON.stringify(sorted, null, 2) + "\n", "utf8");
 }
 function extractDocumentName(docKey) {
   if (!docKey) return "";
@@ -79523,11 +80719,11 @@ function extractDocumentName(docKey) {
 }
 function handleListChats(req, res) {
   if (req.method !== "GET") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return;
   }
   const chats = loadAllChats().map((c) => {
-    const validAtts = (c.attachments || []).filter((a) => a.path && isInsideAttachmentsDir(a.path) && (0, import_node_fs.existsSync)(a.path));
+    const validAtts = (c.attachments || []).filter((a) => a.path && isInsideAttachmentsDir2(a.path) && (0, import_node_fs2.existsSync)(a.path));
     return {
       id: c.id,
       agyConversationId: c.agyConversationId || null,
@@ -79542,31 +80738,31 @@ function handleListChats(req, res) {
       attachmentCount: validAtts.length
     };
   });
-  sendJson(res, 200, { chats });
+  sendJson2(res, 200, { chats });
 }
 function handleGetChat(req, res, chatId) {
   if (req.method !== "GET") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return;
   }
   const chat = loadAllChats().find((c) => c.id === chatId);
   if (!chat) {
-    sendJson(res, 404, { error: "Conversaci\xF3n no encontrada" });
+    sendJson2(res, 404, { error: "Conversaci\xF3n no encontrada" });
     return;
   }
-  const validAtts = (chat.attachments || []).filter((a) => a.path && isInsideAttachmentsDir(a.path) && (0, import_node_fs.existsSync)(a.path));
-  sendJson(res, 200, { chat: { ...chat, attachments: validAtts } });
+  const validAtts = (chat.attachments || []).filter((a) => a.path && isInsideAttachmentsDir2(a.path) && (0, import_node_fs2.existsSync)(a.path));
+  sendJson2(res, 200, { chat: { ...chat, attachments: validAtts } });
 }
 async function handleSaveChat(req, res) {
   if (req.method !== "POST") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return;
   }
   try {
-    const body = await readJsonBody(req, 4 * 1024 * 1024);
+    const body = await readJsonBody2(req, 4 * 1024 * 1024);
     const id = typeof body.id === "string" && /^[a-zA-Z0-9_-]{3,80}$/.test(body.id) ? body.id : "";
     if (!id) {
-      sendJson(res, 400, { error: "ID de conversaci\xF3n inv\xE1lido" });
+      sendJson2(res, 400, { error: "ID de conversaci\xF3n inv\xE1lido" });
       return;
     }
     const now = (/* @__PURE__ */ new Date()).toISOString();
@@ -79574,7 +80770,7 @@ async function handleSaveChat(req, res) {
     const idx = chats.findIndex((c) => c.id === id);
     const existing = idx >= 0 ? chats[idx] : null;
     const rawAtts = Array.isArray(body.attachments) ? body.attachments : [];
-    const safeAtts = rawAtts.filter((a) => a && typeof a.path === "string" && isInsideAttachmentsDir(a.path) && (0, import_node_fs.existsSync)(a.path));
+    const safeAtts = rawAtts.filter((a) => a && typeof a.path === "string" && isInsideAttachmentsDir2(a.path) && (0, import_node_fs2.existsSync)(a.path));
     const rawMsgs = Array.isArray(body.messages) ? body.messages : [];
     const title = typeof body.title === "string" && body.title.trim() ? body.title.trim().slice(0, 80) : existing?.title || "Nueva conversaci\xF3n";
     const record2 = {
@@ -79592,50 +80788,50 @@ async function handleSaveChat(req, res) {
     if (idx >= 0) chats[idx] = record2;
     else chats.unshift(record2);
     saveAllChats(chats);
-    sendJson(res, 200, { saved: true, id: record2.id, updatedAt: record2.updatedAt });
+    sendJson2(res, 200, { saved: true, id: record2.id, updatedAt: record2.updatedAt });
   } catch (err) {
-    sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
+    sendJson2(res, 500, { error: err instanceof Error ? err.message : String(err) });
   }
 }
 function handleDeleteChat(req, res, chatId) {
   if (req.method !== "DELETE" && req.method !== "POST") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return;
   }
   const chats = loadAllChats();
   const next = chats.filter((c) => c.id !== chatId);
   saveAllChats(next);
-  sendJson(res, 200, { deleted: next.length !== chats.length });
+  sendJson2(res, 200, { deleted: next.length !== chats.length });
 }
 async function handleRenameChat(req, res, chatId) {
   if (req.method !== "POST" && req.method !== "PATCH") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return;
   }
   try {
-    const body = await readJsonBody(req);
+    const body = await readJsonBody2(req);
     const rawTitle = typeof body.title === "string" ? body.title.replace(/\s+/g, " ").trim().slice(0, 80) : "";
     if (!rawTitle) {
-      sendJson(res, 400, { error: "El t\xEDtulo no puede estar vac\xEDo" });
+      sendJson2(res, 400, { error: "El t\xEDtulo no puede estar vac\xEDo" });
       return;
     }
     const chats = loadAllChats();
     const idx = chats.findIndex((c) => c.id === chatId);
     if (idx < 0) {
-      sendJson(res, 404, { error: "Conversaci\xF3n no encontrada" });
+      sendJson2(res, 404, { error: "Conversaci\xF3n no encontrada" });
       return;
     }
     chats[idx].title = rawTitle;
     saveAllChats(chats);
-    sendJson(res, 200, { renamed: true, id: chatId, title: rawTitle });
+    sendJson2(res, 200, { renamed: true, id: chatId, title: rawTitle });
   } catch (err) {
-    sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
+    sendJson2(res, 500, { error: err instanceof Error ? err.message : String(err) });
   }
 }
 function loadInstructionsMap() {
   try {
-    if (!(0, import_node_fs.existsSync)(INSTRUCTIONS_FILE)) return {};
-    const parsed = JSON.parse((0, import_node_fs.readFileSync)(INSTRUCTIONS_FILE, "utf8"));
+    if (!(0, import_node_fs2.existsSync)(INSTRUCTIONS_FILE)) return {};
+    const parsed = JSON.parse((0, import_node_fs2.readFileSync)(INSTRUCTIONS_FILE, "utf8"));
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
       return parsed;
     }
@@ -79645,36 +80841,36 @@ function loadInstructionsMap() {
 }
 function handleGetInstructions(req, res, rawUrl) {
   if (req.method !== "GET") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return;
   }
   const hostParam = new URL(rawUrl, "http://localhost").searchParams.get("host") || "Word";
   const map2 = loadInstructionsMap();
-  sendJson(res, 200, { host: hostParam, instructions: map2[hostParam] || "", all: map2 });
+  sendJson2(res, 200, { host: hostParam, instructions: map2[hostParam] || "", all: map2 });
 }
 async function handleSaveInstructions(req, res) {
   if (req.method !== "POST") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return;
   }
   try {
-    const body = await readJsonBody(req);
+    const body = await readJsonBody2(req);
     const host = typeof body.host === "string" && body.host.trim() ? body.host.trim() : "Word";
     const text = typeof body.instructions === "string" ? body.instructions.trim().slice(0, 3e3) : "";
     const map2 = loadInstructionsMap();
     if (text) map2[host] = text;
     else delete map2[host];
-    (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(INSTRUCTIONS_FILE), { recursive: true });
-    (0, import_node_fs.writeFileSync)(INSTRUCTIONS_FILE, JSON.stringify(map2, null, 2) + "\n", "utf8");
-    sendJson(res, 200, { saved: true, host, instructions: map2[host] || "" });
+    (0, import_node_fs2.mkdirSync)((0, import_node_path2.dirname)(INSTRUCTIONS_FILE), { recursive: true });
+    (0, import_node_fs2.writeFileSync)(INSTRUCTIONS_FILE, JSON.stringify(map2, null, 2) + "\n", "utf8");
+    sendJson2(res, 200, { saved: true, host, instructions: map2[host] || "" });
   } catch (err) {
-    sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
+    sendJson2(res, 500, { error: err instanceof Error ? err.message : String(err) });
   }
 }
 function loadCustomSkills() {
   try {
-    if (!(0, import_node_fs.existsSync)(SKILLS_FILE)) return [];
-    const parsed = JSON.parse((0, import_node_fs.readFileSync)(SKILLS_FILE, "utf8"));
+    if (!(0, import_node_fs2.existsSync)(SKILLS_FILE)) return [];
+    const parsed = JSON.parse((0, import_node_fs2.readFileSync)(SKILLS_FILE, "utf8"));
     if (!Array.isArray(parsed)) return [];
     return parsed.filter(
       (s) => Boolean(s && typeof s === "object" && typeof s.id === "string" && typeof s.command === "string")
@@ -79684,28 +80880,28 @@ function loadCustomSkills() {
   }
 }
 function saveCustomSkills(skills) {
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(SKILLS_FILE), { recursive: true });
-  (0, import_node_fs.writeFileSync)(SKILLS_FILE, JSON.stringify(skills, null, 2) + "\n", "utf8");
+  (0, import_node_fs2.mkdirSync)((0, import_node_path2.dirname)(SKILLS_FILE), { recursive: true });
+  (0, import_node_fs2.writeFileSync)(SKILLS_FILE, JSON.stringify(skills, null, 2) + "\n", "utf8");
 }
 function handleListSkills(req, res) {
   if (req.method !== "GET") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return;
   }
-  sendJson(res, 200, { skills: [...BUILTIN_SKILLS, ...loadCustomSkills()] });
+  sendJson2(res, 200, { skills: [...BUILTIN_SKILLS, ...loadCustomSkills()] });
 }
 async function handleSaveSkill(req, res) {
   if (req.method !== "POST") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return;
   }
   try {
-    const body = await readJsonBody(req);
+    const body = await readJsonBody2(req);
     const rawCmd = typeof body.command === "string" ? body.command.trim() : "";
     const cleanCmd = "/" + rawCmd.replace(/^\/+/, "").toLowerCase().replace(/[^a-z0-9-_]/g, "-").slice(0, 32);
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
     if (cleanCmd.length < 2 || !prompt) {
-      sendJson(res, 400, { error: "Indica un comando v\xE1lido (ej. /mi-skill) y un prompt." });
+      sendJson2(res, 400, { error: "Indica un comando v\xE1lido (ej. /mi-skill) y un prompt." });
       return;
     }
     const id = typeof body.id === "string" && body.id.startsWith("custom-") ? body.id : `custom-${Date.now().toString(36)}`;
@@ -79723,9 +80919,9 @@ async function handleSaveSkill(req, res) {
     if (idx >= 0) existing[idx] = skill;
     else existing.push(skill);
     saveCustomSkills(existing);
-    sendJson(res, 200, { saved: true, skill, skills: [...BUILTIN_SKILLS, ...existing] });
+    sendJson2(res, 200, { saved: true, skill, skills: [...BUILTIN_SKILLS, ...existing] });
   } catch (err) {
-    sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
+    sendJson2(res, 500, { error: err instanceof Error ? err.message : String(err) });
   }
 }
 function resolveMultiSkills(message) {
@@ -79752,17 +80948,17 @@ function resolveMultiSkills(message) {
 }
 function handleDeleteSkill(req, res, skillId) {
   if (req.method !== "DELETE") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return;
   }
   const existing = loadCustomSkills();
   const next = existing.filter((s) => s.id !== skillId);
   saveCustomSkills(next);
-  sendJson(res, 200, { deleted: next.length !== existing.length, skills: [...BUILTIN_SKILLS, ...next] });
+  sendJson2(res, 200, { deleted: next.length !== existing.length, skills: [...BUILTIN_SKILLS, ...next] });
 }
 function handleOpenFiles(req, res, pool2) {
   if (req.method !== "GET") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return;
   }
   const files = [];
@@ -79772,26 +80968,27 @@ function handleOpenFiles(req, res, pool2) {
         id,
         filePath: conn.filePath,
         host: conn.host || "Office",
-        ready: conn.ready
+        ready: conn.ready,
+        sharedReason: getShareReasonForDoc(id, conn.filePath)
       });
     }
   }
-  sendJson(res, 200, { files });
+  sendJson2(res, 200, { files, peerFiles: getPeerOpenFilesSummary() });
 }
 async function handleDetach(req, res) {
   if (req.method !== "POST") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return;
   }
   try {
-    const body = await readJsonBody(req);
+    const body = await readJsonBody2(req);
     const target = typeof body.path === "string" ? body.path : "";
-    if (target && isInsideAttachmentsDir(target) && (0, import_node_fs.existsSync)(target)) {
-      (0, import_node_fs.unlinkSync)(target);
+    if (target && isInsideAttachmentsDir2(target) && (0, import_node_fs2.existsSync)(target)) {
+      (0, import_node_fs2.unlinkSync)(target);
     }
-    sendJson(res, 200, { detached: true });
+    sendJson2(res, 200, { detached: true });
   } catch (err) {
-    sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
+    sendJson2(res, 500, { error: err instanceof Error ? err.message : String(err) });
   }
 }
 function parseModelsOutput(stdout) {
@@ -79822,7 +81019,7 @@ function fetchModels(forceRefresh) {
   if (!forceRefresh && cachedModels && Date.now() - cachedModels.fetchedAt < MODEL_CACHE_TTL_MS) {
     return Promise.resolve(cachedModels.items);
   }
-  return new Promise((resolve5, reject) => {
+  return new Promise((resolve6, reject) => {
     (0, import_node_child_process.execFile)(
       findAgyBin(),
       ["models"],
@@ -79836,7 +81033,7 @@ function fetchModels(forceRefresh) {
         if (items.length > 0) {
           cachedModels = { items, fetchedAt: Date.now() };
         }
-        resolve5(items);
+        resolve6(items);
       }
     );
   });
@@ -79852,12 +81049,12 @@ function stopActiveProc() {
   return true;
 }
 function findAntigravityApp() {
-  if (process.env.ANTIGRAVITY_APP_BIN && (0, import_node_fs.existsSync)(process.env.ANTIGRAVITY_APP_BIN)) {
+  if (process.env.ANTIGRAVITY_APP_BIN && (0, import_node_fs2.existsSync)(process.env.ANTIGRAVITY_APP_BIN)) {
     return process.env.ANTIGRAVITY_APP_BIN;
   }
   if (process.platform === "win32") {
-    const local = (0, import_node_path.join)((0, import_node_os.homedir)(), "AppData", "Local", "Programs", "antigravity", "Antigravity.exe");
-    if ((0, import_node_fs.existsSync)(local)) return local;
+    const local = (0, import_node_path2.join)((0, import_node_os2.homedir)(), "AppData", "Local", "Programs", "antigravity", "Antigravity.exe");
+    if ((0, import_node_fs2.existsSync)(local)) return local;
   }
   return null;
 }
@@ -79865,7 +81062,7 @@ function fetchUsage(forceRefresh) {
   if (!forceRefresh && cachedUsage && Date.now() - cachedUsage.fetchedAt < USAGE_CACHE_TTL_MS) {
     return Promise.resolve(cachedUsage.data);
   }
-  return new Promise((resolve5, reject) => {
+  return new Promise((resolve6, reject) => {
     (0, import_node_child_process.execFile)(
       findAgyBin(),
       ["usage", "--json"],
@@ -79884,7 +81081,7 @@ function fetchUsage(forceRefresh) {
             fetchedAt: (/* @__PURE__ */ new Date()).toISOString()
           };
           cachedUsage = { data: payload, fetchedAt: Date.now() };
-          resolve5(payload);
+          resolve6(payload);
         } catch (parseErr) {
           reject(new Error(`No se pudo leer agy usage: ${parseErr instanceof Error ? parseErr.message : String(parseErr)}`));
         }
@@ -79894,12 +81091,12 @@ function fetchUsage(forceRefresh) {
 }
 function handleUsage(req, res, rawUrl) {
   if (req.method !== "GET") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return;
   }
   const force = rawUrl.includes("refresh=1");
-  fetchUsage(force).then((payload) => sendJson(res, 200, payload)).catch((err) => {
-    sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
+  fetchUsage(force).then((payload) => sendJson2(res, 200, payload)).catch((err) => {
+    sendJson2(res, 500, { error: err instanceof Error ? err.message : String(err) });
   });
 }
 function buildUpdatePrompt(lastUpdatedIso) {
@@ -79914,8 +81111,8 @@ function buildUpdatePrompt(lastUpdatedIso) {
 }
 function readOrInitMaintenance() {
   try {
-    if ((0, import_node_fs.existsSync)(MAINTENANCE_FILE)) {
-      const parsed = JSON.parse((0, import_node_fs.readFileSync)(MAINTENANCE_FILE, "utf8"));
+    if ((0, import_node_fs2.existsSync)(MAINTENANCE_FILE)) {
+      const parsed = JSON.parse((0, import_node_fs2.readFileSync)(MAINTENANCE_FILE, "utf8"));
       if (parsed.lastUpdatedAt && !Number.isNaN(new Date(parsed.lastUpdatedAt).getTime())) {
         return {
           lastUpdatedAt: parsed.lastUpdatedAt,
@@ -79930,8 +81127,8 @@ function readOrInitMaintenance() {
     version: "1.3.0-gemini-for-msft"
   };
   try {
-    (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(MAINTENANCE_FILE), { recursive: true });
-    (0, import_node_fs.writeFileSync)(MAINTENANCE_FILE, JSON.stringify(initial, null, 2) + "\n", "utf8");
+    (0, import_node_fs2.mkdirSync)((0, import_node_path2.dirname)(MAINTENANCE_FILE), { recursive: true });
+    (0, import_node_fs2.writeFileSync)(MAINTENANCE_FILE, JSON.stringify(initial, null, 2) + "\n", "utf8");
   } catch {
   }
   return initial;
@@ -79961,9 +81158,9 @@ function computeMaintenanceStatus() {
   };
 }
 function copyTextToWindowsClipboard(text) {
-  return new Promise((resolve5) => {
+  return new Promise((resolve6) => {
     if (process.platform !== "win32") {
-      resolve5(false);
+      resolve6(false);
       return;
     }
     const child = (0, import_node_child_process.spawn)(
@@ -79971,21 +81168,21 @@ function copyTextToWindowsClipboard(text) {
       ["-NoProfile", "-Command", "[Console]::InputEncoding = [System.Text.Encoding]::UTF8; $t = [Console]::In.ReadToEnd(); Set-Clipboard -Value $t"],
       { stdio: ["pipe", "ignore", "ignore"], windowsHide: true }
     );
-    child.on("error", () => resolve5(false));
-    child.on("close", (code) => resolve5(code === 0));
+    child.on("error", () => resolve6(false));
+    child.on("close", (code) => resolve6(code === 0));
     child.stdin.end(text, "utf8");
   });
 }
 function handleMaintenance(req, res) {
   if (req.method !== "GET") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return;
   }
-  sendJson(res, 200, computeMaintenanceStatus());
+  sendJson2(res, 200, computeMaintenanceStatus());
 }
 function handleMarkUpdated(req, res) {
   if (req.method !== "POST") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return;
   }
   const updated = {
@@ -79993,17 +81190,17 @@ function handleMarkUpdated(req, res) {
     version: "1.3.0-gemini-for-msft"
   };
   try {
-    (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(MAINTENANCE_FILE), { recursive: true });
-    (0, import_node_fs.writeFileSync)(MAINTENANCE_FILE, JSON.stringify(updated, null, 2) + "\n", "utf8");
+    (0, import_node_fs2.mkdirSync)((0, import_node_path2.dirname)(MAINTENANCE_FILE), { recursive: true });
+    (0, import_node_fs2.writeFileSync)(MAINTENANCE_FILE, JSON.stringify(updated, null, 2) + "\n", "utf8");
   } catch (err) {
-    sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
+    sendJson2(res, 500, { error: err instanceof Error ? err.message : String(err) });
     return;
   }
-  sendJson(res, 200, computeMaintenanceStatus());
+  sendJson2(res, 200, computeMaintenanceStatus());
 }
 async function handleLaunchUpdate(req, res) {
   if (req.method !== "POST") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return;
   }
   const status = computeMaintenanceStatus();
@@ -80023,7 +81220,7 @@ async function handleLaunchUpdate(req, res) {
       opened = false;
     }
   }
-  sendJson(res, 200, {
+  sendJson2(res, 200, {
     opened,
     copiedToClipboard: copied,
     prompt: status.updatePrompt
@@ -80031,12 +81228,12 @@ async function handleLaunchUpdate(req, res) {
 }
 function handleOpenApp(req, res) {
   if (req.method !== "POST") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return;
   }
   const appBin = findAntigravityApp();
   if (!appBin) {
-    sendJson(res, 404, { error: "No se encontr\xF3 Antigravity.exe en este equipo." });
+    sendJson2(res, 404, { error: "No se encontr\xF3 Antigravity.exe en este equipo." });
     return;
   }
   try {
@@ -80046,47 +81243,47 @@ function handleOpenApp(req, res) {
       windowsHide: false
     });
     child.unref();
-    sendJson(res, 200, { opened: true });
+    sendJson2(res, 200, { opened: true });
   } catch (err) {
-    sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
+    sendJson2(res, 500, { error: err instanceof Error ? err.message : String(err) });
   }
 }
 function handleModels(req, res, rawUrl) {
   if (req.method !== "GET") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return;
   }
   const force = rawUrl.includes("refresh=1");
   fetchModels(force).then((models) => {
     const preferred = models.find((m) => m.id === "gemini-4-neon-low")?.id || models.find((m) => m.id === "gemini-4-neon-medium")?.id || models.find((m) => m.id.startsWith("gemini-4-neon"))?.id || models[0]?.id || "";
-    sendJson(res, 200, { models, defaultModel: preferred });
+    sendJson2(res, 200, { models, defaultModel: preferred });
   }).catch((err) => {
-    sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) });
+    sendJson2(res, 500, { error: err instanceof Error ? err.message : String(err) });
   });
 }
 function handleStop(req, res) {
   if (req.method !== "POST") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return;
   }
   const stopped = stopActiveProc();
-  sendJson(res, 200, { stopped });
+  sendJson2(res, 200, { stopped });
 }
 async function handleChat(req, res) {
   if (req.method !== "POST") {
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return;
   }
   let body;
   try {
-    body = await readJsonBody(req);
+    body = await readJsonBody2(req);
   } catch (err) {
-    sendJson(res, 400, { error: err instanceof Error ? err.message : "Bad request" });
+    sendJson2(res, 400, { error: err instanceof Error ? err.message : "Bad request" });
     return;
   }
   const message = typeof body.message === "string" ? body.message.trim() : "";
   if (!message) {
-    sendJson(res, 400, { error: "Message is required" });
+    sendJson2(res, 400, { error: "Message is required" });
     return;
   }
   const model = typeof body.model === "string" && body.model.trim() ? body.model.trim() : void 0;
@@ -80103,8 +81300,8 @@ async function handleChat(req, res) {
     if (!item || typeof item !== "object") continue;
     const rec = item;
     const p = typeof rec.path === "string" ? rec.path : "";
-    const n = typeof rec.name === "string" ? rec.name : (0, import_node_path.basename)(p);
-    if (p && isInsideAttachmentsDir(p) && (0, import_node_fs.existsSync)(p)) {
+    const n = typeof rec.name === "string" ? rec.name : (0, import_node_path2.basename)(p);
+    if (p && isInsideAttachmentsDir2(p) && (0, import_node_fs2.existsSync)(p)) {
       attachments.push({ name: n, path: p, size: typeof rec.size === "number" ? rec.size : void 0 });
     }
   }
@@ -80189,8 +81386,8 @@ ${listLines.join("\n")}${multiNote}
   const prompt = (conversationId ? "" : systemContext) + attachmentsBlock + selectionBlock + skillsBlock + message;
   const args = ["-p", prompt, "--output-format", "stream-json"];
   if (attachments.length > 0) {
-    (0, import_node_fs.mkdirSync)(ATTACHMENTS_DIR, { recursive: true });
-    args.push("--add-dir", ATTACHMENTS_DIR);
+    (0, import_node_fs2.mkdirSync)(ATTACHMENTS_DIR2, { recursive: true });
+    args.push("--add-dir", ATTACHMENTS_DIR2);
   }
   if (model) args.push("--model", model);
   if (conversationId) args.push("--conversation", conversationId);
@@ -80331,6 +81528,10 @@ function handleAgyChat(req, res, rawUrl, pool2) {
     handleOpenFiles(req, res, pool2);
     return true;
   }
+  if (sub.startsWith("/collab/")) {
+    void handleCollabApi(req, res, sub, rawUrl);
+    return true;
+  }
   if (sub === "/instructions") {
     if (req.method === "GET") {
       handleGetInstructions(req, res, rawUrl);
@@ -80340,7 +81541,7 @@ function handleAgyChat(req, res, rawUrl, pool2) {
       void handleSaveInstructions(req, res);
       return true;
     }
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return true;
   }
   if (sub === "/skills") {
@@ -80352,7 +81553,7 @@ function handleAgyChat(req, res, rawUrl, pool2) {
       void handleSaveSkill(req, res);
       return true;
     }
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return true;
   }
   if (sub.startsWith("/skills/")) {
@@ -80408,7 +81609,7 @@ function handleAgyChat(req, res, rawUrl, pool2) {
       handleGetChat(req, res, chatId);
       return true;
     }
-    sendJson(res, 405, { error: "Method not allowed" });
+    sendJson2(res, 405, { error: "Method not allowed" });
     return true;
   }
   if (sub === "/chat") {
@@ -80419,12 +81620,12 @@ function handleAgyChat(req, res, rawUrl, pool2) {
     handleStop(req, res);
     return true;
   }
-  sendJson(res, 404, { error: "Not found" });
+  sendJson2(res, 404, { error: "Not found" });
   return true;
 }
 
 // server/bridge.ts
-var import_node_crypto = require("node:crypto");
+var import_node_crypto2 = require("node:crypto");
 var CommandOutcomeError = class extends Error {
   outcome;
   constructor(outcome, message) {
@@ -80639,9 +81840,9 @@ var ConnectionPool = class {
     if (ws.readyState === WS_CLOSING || ws.readyState === WS_CLOSED) {
       return Promise.reject(new Error("Add-in connection is closed; liveness probe not sent"));
     }
-    const id = (0, import_node_crypto.randomUUID)();
-    const { promise: promise2, resolve: resolve5, reject } = Promise.withResolvers();
-    const settle2 = () => resolve5();
+    const id = (0, import_node_crypto2.randomUUID)();
+    const { promise: promise2, resolve: resolve6, reject } = Promise.withResolvers();
+    const settle2 = () => resolve6();
     const fail = (err) => reject(err);
     const timer = setTimeout(() => {
       this.probeRequests.delete(id);
@@ -80664,10 +81865,10 @@ var ConnectionPool = class {
     if (targetWs.readyState === WS_CLOSING || targetWs.readyState === WS_CLOSED) {
       return Promise.reject(new CommandOutcomeError("never-started", `Add-in connection is closed; ${action} not sent`));
     }
-    const id = (0, import_node_crypto.randomUUID)();
+    const id = (0, import_node_crypto2.randomUUID)();
     const timeout = timeoutMs ?? this.commandTimeout;
-    const { promise: promise2, resolve: resolve5, reject } = Promise.withResolvers();
-    const queued = { id, action, params, ws: targetWs, timeoutMs: timeout, resolve: resolve5, reject };
+    const { promise: promise2, resolve: resolve6, reject } = Promise.withResolvers();
+    const queued = { id, action, params, ws: targetWs, timeoutMs: timeout, resolve: resolve6, reject };
     const queue = this.queues.get(targetWs) ?? { current: null, waiting: [] };
     this.queues.set(targetWs, queue);
     if (queue.current === null) {
@@ -80743,10 +81944,10 @@ var ConnectionPool = class {
 };
 
 // server/bridge-token.ts
-var import_node_crypto2 = require("node:crypto");
+var import_node_crypto3 = require("node:crypto");
 var token = null;
 function issueToken() {
-  token = (0, import_node_crypto2.randomBytes)(32).toString("base64url");
+  token = (0, import_node_crypto3.randomBytes)(32).toString("base64url");
   return token;
 }
 function currentBridgeToken() {
@@ -80757,7 +81958,7 @@ function tokensEqual(a, b) {
   const bufA = Buffer.from(a);
   const bufB = Buffer.from(b);
   if (bufA.length !== bufB.length) return false;
-  return (0, import_node_crypto2.timingSafeEqual)(bufA, bufB);
+  return (0, import_node_crypto3.timingSafeEqual)(bufA, bufB);
 }
 function requestHasValidToken(req) {
   if (!token) return false;
@@ -80791,12 +81992,12 @@ function resolveImageFileRequest(rawPath) {
 }
 
 // server/host-check.ts
-var import_node_os2 = require("node:os");
+var import_node_os3 = require("node:os");
 var allowedHosts = null;
 function allowedHostSet() {
   if (allowedHosts) return allowedHosts;
-  const set2 = /* @__PURE__ */ new Set(["localhost", "127.0.0.1", "::1", "[::1]", (0, import_node_os2.hostname)().toLowerCase()]);
-  for (const ifaces of Object.values((0, import_node_os2.networkInterfaces)())) {
+  const set2 = /* @__PURE__ */ new Set(["localhost", "127.0.0.1", "::1", "[::1]", (0, import_node_os3.hostname)().toLowerCase()]);
+  for (const ifaces of Object.values((0, import_node_os3.networkInterfaces)())) {
     for (const iface of ifaces ?? []) {
       const addr = iface.address;
       set2.add(addr);
@@ -80820,25 +82021,25 @@ function substituteManifestPort(content, defaultPort, targetPort) {
 }
 
 // server/opencode-proxy.ts
-var import_node_fs2 = require("node:fs");
-var import_node_http3 = require("node:http");
-var import_node_os3 = require("node:os");
-var import_node_path2 = require("node:path");
+var import_node_fs3 = require("node:fs");
+var import_node_http4 = require("node:http");
+var import_node_os4 = require("node:os");
+var import_node_path3 = require("node:path");
 var MOUNT_PATH2 = "/opencode";
 var cached2 = null;
 var lastRead = 0;
 function serviceFilePath() {
-  return process.env.OPENCODE_SERVICE_FILE || (0, import_node_path2.join)((0, import_node_os3.homedir)(), ".local/state/opencode/service.json");
+  return process.env.OPENCODE_SERVICE_FILE || (0, import_node_path3.join)((0, import_node_os4.homedir)(), ".local/state/opencode/service.json");
 }
 function service() {
   if (cached2 && Date.now() - lastRead < 2e3) return cached2;
-  const info = JSON.parse((0, import_node_fs2.readFileSync)(serviceFilePath(), "utf8"));
+  const info = JSON.parse((0, import_node_fs3.readFileSync)(serviceFilePath(), "utf8"));
   cached2 = { target: new URL(info.url), password: info.password };
   lastRead = Date.now();
   return cached2;
 }
 function pipe2(req, res, target, password, forwardPath) {
-  const upstream = (0, import_node_http3.request)(
+  const upstream = (0, import_node_http4.request)(
     {
       protocol: target.protocol,
       hostname: target.hostname,
@@ -80882,19 +82083,19 @@ function handleOpenCodeProxy(req, res, rawUrl) {
 
 // server/setup.ts
 var import_node_child_process2 = require("node:child_process");
-var import_node_fs3 = require("node:fs");
-var import_node_os4 = require("node:os");
-var import_node_path3 = require("node:path");
+var import_node_fs4 = require("node:fs");
+var import_node_os5 = require("node:os");
+var import_node_path4 = require("node:path");
 var import_promises = require("node:readline/promises");
 var import_node_url = require("node:url");
 var import_selfsigned = __toESM(require_selfsigned(), 1);
 var import_meta = {};
-var SCRIPT_DIR = typeof __dirname !== "undefined" ? __dirname : (0, import_node_path3.dirname)((0, import_node_url.fileURLToPath)(import_meta.url));
-var PROJECT_ROOT = (0, import_node_path3.resolve)(SCRIPT_DIR, "..");
+var SCRIPT_DIR = typeof __dirname !== "undefined" ? __dirname : (0, import_node_path4.dirname)((0, import_node_url.fileURLToPath)(import_meta.url));
+var PROJECT_ROOT = (0, import_node_path4.resolve)(SCRIPT_DIR, "..");
 var CATALOG_GUID = "{7E3F2A11-93C4-4B5D-8E6F-1A2B3C4D5E6F}";
 var REG_KEY = `HKCU\\Software\\Microsoft\\Office\\16.0\\Wef\\TrustedCatalogs\\${CATALOG_GUID}`;
-var CERT_PATH = () => process.env.BRIDGE_CERT_PATH || (0, import_node_path3.resolve)(PROJECT_ROOT, "certs", "localhost.pem");
-var CERT_KEY_PATH = () => process.env.BRIDGE_KEY_PATH || (0, import_node_path3.resolve)(PROJECT_ROOT, "certs", "localhost-key.pem");
+var CERT_PATH = () => process.env.BRIDGE_CERT_PATH || (0, import_node_path4.resolve)(PROJECT_ROOT, "certs", "localhost.pem");
+var CERT_KEY_PATH = () => process.env.BRIDGE_KEY_PATH || (0, import_node_path4.resolve)(PROJECT_ROOT, "certs", "localhost-key.pem");
 var HTTPS_CATALOG_URL = "https://localhost:8791";
 var MAC_APPS = {
   powerpoint: { manifest: "manifest.xml", container: "com.microsoft.Powerpoint", label: "PowerPoint" },
@@ -80905,28 +82106,28 @@ function manifestNameFor(manifest, tls) {
   return tls ? manifest.replace(".xml", "-https.xml") : manifest;
 }
 function syncMacManifests(tls, port, dirs = {}) {
-  const home = dirs.homeDir ?? (0, import_node_os4.homedir)();
-  const addin = dirs.addinDir ?? (0, import_node_path3.resolve)(PROJECT_ROOT, "addin");
+  const home = dirs.homeDir ?? (0, import_node_os5.homedir)();
+  const addin = dirs.addinDir ?? (0, import_node_path4.resolve)(PROJECT_ROOT, "addin");
   const defaultPort = tls ? 8791 : 8790;
   const results = [];
   for (const app of Object.values(MAC_APPS)) {
-    const containerDir = (0, import_node_path3.resolve)(home, `Library/Containers/${app.container}`);
-    if (!(0, import_node_fs3.existsSync)(containerDir)) {
+    const containerDir = (0, import_node_path4.resolve)(home, `Library/Containers/${app.container}`);
+    if (!(0, import_node_fs4.existsSync)(containerDir)) {
       results.push({ app: app.label, action: "skipped" });
       continue;
     }
     const manifest = manifestNameFor(app.manifest, tls);
-    const src = (0, import_node_path3.resolve)(addin, manifest);
-    if (!(0, import_node_fs3.existsSync)(src)) {
+    const src = (0, import_node_path4.resolve)(addin, manifest);
+    if (!(0, import_node_fs4.existsSync)(src)) {
       results.push({ app: app.label, action: "missing-template", detail: manifest });
       continue;
     }
-    const wefDir = (0, import_node_path3.resolve)(containerDir, "Data/Documents/wef");
-    const dest = (0, import_node_path3.resolve)(wefDir, "manifest.xml");
-    const expected = substituteManifestPort((0, import_node_fs3.readFileSync)(src, "utf8"), defaultPort, port);
+    const wefDir = (0, import_node_path4.resolve)(containerDir, "Data/Documents/wef");
+    const dest = (0, import_node_path4.resolve)(wefDir, "manifest.xml");
+    const expected = substituteManifestPort((0, import_node_fs4.readFileSync)(src, "utf8"), defaultPort, port);
     let current;
     try {
-      current = (0, import_node_fs3.readFileSync)(dest, "utf8");
+      current = (0, import_node_fs4.readFileSync)(dest, "utf8");
     } catch {
     }
     if (current === expected) {
@@ -80934,8 +82135,8 @@ function syncMacManifests(tls, port, dirs = {}) {
       continue;
     }
     try {
-      (0, import_node_fs3.mkdirSync)(wefDir, { recursive: true });
-      (0, import_node_fs3.writeFileSync)(dest, expected);
+      (0, import_node_fs4.mkdirSync)(wefDir, { recursive: true });
+      (0, import_node_fs4.writeFileSync)(dest, expected);
       results.push({ app: app.label, action: current === void 0 ? "installed" : "updated" });
     } catch (err) {
       const code = err.code;
@@ -80949,7 +82150,7 @@ function catalogUncCandidates(installDir, packageRoot) {
   const candidates = [];
   if (process.env.OLM_CATALOG_UNC) candidates.push(process.env.OLM_CATALOG_UNC);
   if (packageRoot.startsWith("\\\\Mac\\Home\\")) candidates.push(`${packageRoot}\\addin`);
-  candidates.push(`\\\\${(0, import_node_os4.hostname)()}\\OfficeLiveMCP`);
+  candidates.push(`\\\\${(0, import_node_os5.hostname)()}\\OfficeLiveMCP`);
   const drive = installDir.charAt(0);
   if (installDir.startsWith("C:\\Users\\")) {
     candidates.push(`\\\\localhost\\${drive}$\\${installDir.slice(3)}\\addin`);
@@ -80989,8 +82190,8 @@ function harnessInstructions(entryCommand, platform2, nodePath) {
 }
 function daemonTlsEnabled() {
   try {
-    const envFile = (0, import_node_path3.resolve)((0, import_node_os4.homedir)(), ".office-live-mcp", "daemon.env");
-    return /^BRIDGE_TLS=1\b/m.test((0, import_node_fs3.readFileSync)(envFile, "utf8"));
+    const envFile = (0, import_node_path4.resolve)((0, import_node_os5.homedir)(), ".office-live-mcp", "daemon.env");
+    return /^BRIDGE_TLS=1\b/m.test((0, import_node_fs4.readFileSync)(envFile, "utf8"));
   } catch {
     return false;
   }
@@ -81010,7 +82211,7 @@ function mkcertAvailable() {
   return dirs.some((dir) => {
     if (!dir) return false;
     try {
-      return (0, import_node_fs3.existsSync)((0, import_node_path3.resolve)(dir, "mkcert"));
+      return (0, import_node_fs4.existsSync)((0, import_node_path4.resolve)(dir, "mkcert"));
     } catch {
       return false;
     }
@@ -81020,7 +82221,7 @@ function setupMac() {
   const plan = planMacTls({
     daemonTls: daemonTlsEnabled(),
     mkcertAvailable: mkcertAvailable(),
-    certExists: (0, import_node_fs3.existsSync)(CERT_PATH()) && (0, import_node_fs3.existsSync)(CERT_KEY_PATH())
+    certExists: (0, import_node_fs4.existsSync)(CERT_PATH()) && (0, import_node_fs4.existsSync)(CERT_KEY_PATH())
   });
   let tls = plan.action === "skip";
   if (plan.action === "enable") {
@@ -81047,7 +82248,7 @@ function setupMac() {
   }
   const defaultPort = tls ? 8791 : 8790;
   const port = Number(process.env.BRIDGE_PORT) || defaultPort;
-  const results = syncMacManifests(tls, port, { addinDir: (0, import_node_path3.resolve)(PROJECT_ROOT, "addin") });
+  const results = syncMacManifests(tls, port, { addinDir: (0, import_node_path4.resolve)(PROJECT_ROOT, "addin") });
   const appKeys = Object.keys(MAC_APPS);
   const installed = results.filter((r) => r.action !== "skipped" && r.action !== "missing-template").length;
   const found = results.filter((r) => r.action !== "skipped").length;
@@ -81078,7 +82279,7 @@ function setupMac() {
   }
 }
 async function ensureLocalhostCert() {
-  if ((0, import_node_fs3.existsSync)(CERT_PATH()) && (0, import_node_fs3.existsSync)(CERT_KEY_PATH())) {
+  if ((0, import_node_fs4.existsSync)(CERT_PATH()) && (0, import_node_fs4.existsSync)(CERT_KEY_PATH())) {
     return true;
   }
   try {
@@ -81092,7 +82293,7 @@ async function ensureLocalhostCert() {
           altNames: [
             { type: 2, value: "localhost" },
             // DNS
-            { type: 2, value: (0, import_node_os4.hostname)().toLowerCase() },
+            { type: 2, value: (0, import_node_os5.hostname)().toLowerCase() },
             // machine name — Office may
             // refuse loopback as a SharePoint-style catalog site
             { type: 7, ip: "127.0.0.1" },
@@ -81102,9 +82303,9 @@ async function ensureLocalhostCert() {
         }
       ]
     });
-    (0, import_node_fs3.mkdirSync)((0, import_node_path3.dirname)(CERT_PATH()), { recursive: true });
-    (0, import_node_fs3.writeFileSync)(CERT_PATH(), pems.cert);
-    (0, import_node_fs3.writeFileSync)(CERT_KEY_PATH(), pems.private);
+    (0, import_node_fs4.mkdirSync)((0, import_node_path4.dirname)(CERT_PATH()), { recursive: true });
+    (0, import_node_fs4.writeFileSync)(CERT_PATH(), pems.cert);
+    (0, import_node_fs4.writeFileSync)(CERT_KEY_PATH(), pems.private);
     console.log(`[setup] Generated localhost TLS certificate: ${CERT_PATH()}`);
     return true;
   } catch (err) {
@@ -81120,16 +82321,16 @@ function mergeDaemonTls(content) {
 `;
 }
 function writeDaemonTlsEnv() {
-  const envFile = (0, import_node_path3.resolve)((0, import_node_os4.homedir)(), ".office-live-mcp", "daemon.env");
+  const envFile = (0, import_node_path4.resolve)((0, import_node_os5.homedir)(), ".office-live-mcp", "daemon.env");
   let content = "";
   try {
-    content = (0, import_node_fs3.readFileSync)(envFile, "utf8");
+    content = (0, import_node_fs4.readFileSync)(envFile, "utf8");
   } catch {
   }
   const merged = mergeDaemonTls(content);
   if (merged !== content) {
-    (0, import_node_fs3.mkdirSync)((0, import_node_path3.dirname)(envFile), { recursive: true });
-    (0, import_node_fs3.writeFileSync)(envFile, merged);
+    (0, import_node_fs4.mkdirSync)((0, import_node_path4.dirname)(envFile), { recursive: true });
+    (0, import_node_fs4.writeFileSync)(envFile, merged);
   }
   console.log(`[setup] Daemon env: ${envFile} (BRIDGE_TLS=1 \u2014 bridge serves https://localhost:8791)`);
 }
@@ -81173,22 +82374,22 @@ async function enableWindowsIconHttps() {
   console.log("[setup] Icon HTTPS enabled: TLS bridge on https://localhost:8791, certificate trusted.");
 }
 function setupWindowsUncCatalog() {
-  const installDir = process.env.OLM_INSTALL_DIR || (0, import_node_path3.resolve)((0, import_node_os4.homedir)(), "AppData", "Local", "office-live-mcp");
+  const installDir = process.env.OLM_INSTALL_DIR || (0, import_node_path4.resolve)((0, import_node_os5.homedir)(), "AppData", "Local", "office-live-mcp");
   for (const folder of ["dist", "addin"]) {
-    const src = (0, import_node_path3.resolve)(PROJECT_ROOT, folder);
-    if (!(0, import_node_fs3.existsSync)(src)) {
+    const src = (0, import_node_path4.resolve)(PROJECT_ROOT, folder);
+    if (!(0, import_node_fs4.existsSync)(src)) {
       console.error(`[setup] Package incomplete: ${src} is missing.`);
       process.exit(1);
     }
-    (0, import_node_fs3.cpSync)(src, (0, import_node_path3.resolve)(installDir, folder), { recursive: true });
+    (0, import_node_fs4.cpSync)(src, (0, import_node_path4.resolve)(installDir, folder), { recursive: true });
   }
   const tls = daemonTlsEnabled();
-  for (const file2 of (0, import_node_fs3.readdirSync)((0, import_node_path3.resolve)(installDir, "addin"))) {
+  for (const file2 of (0, import_node_fs4.readdirSync)((0, import_node_path4.resolve)(installDir, "addin"))) {
     if (!file2.endsWith(".xml")) continue;
     const isHttpsVariant = file2.includes("-https");
     const isVmExperiment = file2.includes(".vm-");
     if (isVmExperiment || tls && !isHttpsVariant || !tls && isHttpsVariant) {
-      (0, import_node_fs3.rmSync)((0, import_node_path3.resolve)(installDir, "addin", file2));
+      (0, import_node_fs4.rmSync)((0, import_node_path4.resolve)(installDir, "addin", file2));
     }
   }
   console.log(`[setup] Installed files to ${installDir} (manifests: ${tls ? "HTTPS" : "HTTP"})`);
@@ -81199,23 +82400,23 @@ function setupWindowsUncCatalog() {
       console.error(`[setup] Ignoring candidate "${candidate}" \u2014 not a valid UNC path (expected \\\\host\\share).`);
       continue;
     }
-    if ((0, import_node_fs3.existsSync)(candidate)) {
+    if ((0, import_node_fs4.existsSync)(candidate)) {
       unc = candidate;
       break;
     }
   }
   if (!unc) {
-    const addinDir = (0, import_node_path3.resolve)(installDir, "addin");
+    const addinDir = (0, import_node_path4.resolve)(installDir, "addin");
     const result = (0, import_node_child_process2.spawnSync)("net", ["share", `OfficeLiveMCP=${addinDir}`, "/GRANT:Everyone:READ"], {
       stdio: "pipe"
     });
-    if (result.status === 0 && (0, import_node_fs3.existsSync)(`\\\\${(0, import_node_os4.hostname)()}\\OfficeLiveMCP`)) {
-      unc = `\\\\${(0, import_node_os4.hostname)()}\\OfficeLiveMCP`;
+    if (result.status === 0 && (0, import_node_fs4.existsSync)(`\\\\${(0, import_node_os5.hostname)()}\\OfficeLiveMCP`)) {
+      unc = `\\\\${(0, import_node_os5.hostname)()}\\OfficeLiveMCP`;
     }
   }
   if (!unc) {
     const adminShare = candidates.find((c) => c.startsWith("\\\\localhost\\"));
-    if (adminShare && (0, import_node_fs3.existsSync)(adminShare)) {
+    if (adminShare && (0, import_node_fs4.existsSync)(adminShare)) {
       unc = adminShare;
     }
   }
@@ -81294,11 +82495,11 @@ async function runSetup() {
 }
 async function configureOpenCodeMcp() {
   const candidates = [
-    (0, import_node_path3.resolve)((0, import_node_os4.homedir)(), ".config", "opencode", "opencode.jsonc"),
-    (0, import_node_path3.resolve)((0, import_node_os4.homedir)(), ".config", "opencode", "opencode.json")
+    (0, import_node_path4.resolve)((0, import_node_os5.homedir)(), ".config", "opencode", "opencode.jsonc"),
+    (0, import_node_path4.resolve)((0, import_node_os5.homedir)(), ".config", "opencode", "opencode.json")
   ];
-  const path = candidates.find((p) => (0, import_node_fs3.existsSync)(p));
-  const serverPath = (0, import_node_path3.resolve)(PROJECT_ROOT, "dist", "index.cjs");
+  const path = candidates.find((p) => (0, import_node_fs4.existsSync)(p));
+  const serverPath = (0, import_node_path4.resolve)(PROJECT_ROOT, "dist", "index.cjs");
   const entry = { type: "local", command: [process.execPath, serverPath], enabled: true };
   if (!path) {
     console.log("[setup] No OpenCode config found \u2014 add the mcp entry manually (see README #connect-your-harness).");
@@ -81306,7 +82507,7 @@ async function configureOpenCodeMcp() {
   }
   let json3;
   try {
-    json3 = JSON.parse((0, import_node_fs3.readFileSync)(path, "utf8").replace(/^\uFEFF/, ""));
+    json3 = JSON.parse((0, import_node_fs4.readFileSync)(path, "utf8").replace(/^\uFEFF/, ""));
   } catch {
     console.log("[setup] OpenCode config is not plain JSON (comments?) \u2014 add the mcp entry manually (see README).");
     return;
@@ -81330,13 +82531,13 @@ async function configureOpenCodeMcp() {
     }
   }
   json3.mcp["office-live-mcp"] = entry;
-  (0, import_node_fs3.writeFileSync)(path, JSON.stringify(json3, null, 2) + "\n");
+  (0, import_node_fs4.writeFileSync)(path, JSON.stringify(json3, null, 2) + "\n");
   console.log(`[setup] OpenCode configured: ${path} \u2014 restart OpenCode to pick it up.`);
 }
 
 // server/sharepoint-catalog.ts
-var import_node_fs4 = require("node:fs");
-var import_node_path4 = require("node:path");
+var import_node_fs5 = require("node:fs");
+var import_node_path5 = require("node:path");
 var manifestDir = "";
 function setManifestDir(dir) {
   manifestDir = dir;
@@ -81345,7 +82546,7 @@ function readManifest(req, serverRelativeUrl) {
   const name = serverRelativeUrl.split("/").pop() ?? "";
   if (!manifestDir) return null;
   try {
-    const raw = (0, import_node_fs4.readFileSync)((0, import_node_path4.join)((0, import_node_path4.resolve)(manifestDir), name), "utf-8");
+    const raw = (0, import_node_fs5.readFileSync)((0, import_node_path5.join)((0, import_node_path5.resolve)(manifestDir), name), "utf-8");
     const host = String(req.headers.host ?? "");
     const portMatch = /:(\d+)$/.exec(host);
     const targetPort = portMatch ? Number.parseInt(portMatch[1], 10) : 8791;
@@ -81380,7 +82581,7 @@ function wantsAtom(req) {
   const accept = String(req.headers.accept ?? "");
   return !accept.includes("json");
 }
-function sendJson2(res, body) {
+function sendJson3(res, body) {
   res.writeHead(200, { "Content-Type": "application/json;odata=nometadata;charset=utf-8" });
   res.end(JSON.stringify(body));
 }
@@ -81440,7 +82641,7 @@ function sendCollection(res, req, value) {
     sendAtom(res, req, value);
     return;
   }
-  sendJson2(res, { value });
+  sendJson3(res, { value });
 }
 function listItem(app, index) {
   return {
@@ -81577,16 +82778,16 @@ function handleSharePointCatalog(req, res, rawUrl) {
   if (wantsAtom(req)) {
     sendAtom(res, req, []);
   } else {
-    sendJson2(res, { value: [] });
+    sendJson3(res, { value: [] });
   }
   return true;
 }
 
 // server/stdio-proxy.ts
 var import_node_child_process3 = require("node:child_process");
-var import_node_fs5 = require("node:fs");
-var import_node_os5 = require("node:os");
-var import_node_path5 = require("node:path");
+var import_node_fs6 = require("node:fs");
+var import_node_os6 = require("node:os");
+var import_node_path6 = require("node:path");
 var HEALTH_TIMEOUT_MS = 1e3;
 var DAEMON_START_TIMEOUT_MS = 15e3;
 var DAEMON_POLL_INTERVAL_MS = 200;
@@ -81598,9 +82799,9 @@ function mcpHttpBase() {
 function bridgeHttpBase() {
   return `http://127.0.0.1:${Number(process.env.BRIDGE_PORT) || 8790}`;
 }
-var DAEMON_DIR = process.env.OLM_DAEMON_DIR || (0, import_node_path5.join)((0, import_node_os5.homedir)(), ".office-live-mcp");
-var DAEMON_LOCK_FILE = (0, import_node_path5.join)(DAEMON_DIR, "daemon.lock");
-var DAEMON_LOG_FILE = process.env.OLM_DAEMON_LOG || (0, import_node_path5.join)(DAEMON_DIR, "daemon.log");
+var DAEMON_DIR = process.env.OLM_DAEMON_DIR || (0, import_node_path6.join)((0, import_node_os6.homedir)(), ".office-live-mcp");
+var DAEMON_LOCK_FILE = (0, import_node_path6.join)(DAEMON_DIR, "daemon.lock");
+var DAEMON_LOG_FILE = process.env.OLM_DAEMON_LOG || (0, import_node_path6.join)(DAEMON_DIR, "daemon.log");
 async function fetchDaemonHealth(timeoutMs = HEALTH_TIMEOUT_MS) {
   try {
     const res = await fetch(`${mcpHttpBase()}/health`, { signal: AbortSignal.timeout(timeoutMs) });
@@ -81637,7 +82838,7 @@ function isPidAlive(pid) {
 }
 function readDaemonLock() {
   try {
-    const parsed = JSON.parse((0, import_node_fs5.readFileSync)(DAEMON_LOCK_FILE, "utf8"));
+    const parsed = JSON.parse((0, import_node_fs6.readFileSync)(DAEMON_LOCK_FILE, "utf8"));
     if (typeof parsed.pid === "number" && Number.isInteger(parsed.pid) && parsed.pid > 0) {
       return { pid: parsed.pid };
     }
@@ -81646,8 +82847,8 @@ function readDaemonLock() {
   return void 0;
 }
 function writeDaemonLock(pid) {
-  (0, import_node_fs5.mkdirSync)(DAEMON_DIR, { recursive: true });
-  (0, import_node_fs5.writeFileSync)(DAEMON_LOCK_FILE, JSON.stringify({ pid, startedAt: (/* @__PURE__ */ new Date()).toISOString() }));
+  (0, import_node_fs6.mkdirSync)(DAEMON_DIR, { recursive: true });
+  (0, import_node_fs6.writeFileSync)(DAEMON_LOCK_FILE, JSON.stringify({ pid, startedAt: (/* @__PURE__ */ new Date()).toISOString() }));
 }
 function claimDaemonLock(pid) {
   const lock = readDaemonLock();
@@ -81670,7 +82871,7 @@ async function waitForDaemonHealth(timeoutMs) {
 function readDaemonEnvFile() {
   const env = {};
   try {
-    const lines = (0, import_node_fs5.readFileSync)((0, import_node_path5.join)(DAEMON_DIR, "daemon.env"), "utf8").split("\n");
+    const lines = (0, import_node_fs6.readFileSync)((0, import_node_path6.join)(DAEMON_DIR, "daemon.env"), "utf8").split("\n");
     for (const line of lines) {
       const trimmed = line.trim();
       if (!trimmed || trimmed.startsWith("#")) continue;
@@ -81683,8 +82884,8 @@ function readDaemonEnvFile() {
   return env;
 }
 function spawnDaemon() {
-  (0, import_node_fs5.mkdirSync)(DAEMON_DIR, { recursive: true });
-  const logFd = (0, import_node_fs5.openSync)(DAEMON_LOG_FILE, "a");
+  (0, import_node_fs6.mkdirSync)(DAEMON_DIR, { recursive: true });
+  const logFd = (0, import_node_fs6.openSync)(DAEMON_LOG_FILE, "a");
   const entry = process.argv[1];
   if (!entry) throw new Error("Cannot determine server entry point (process.argv[1] is empty)");
   const isTs = entry.endsWith(".ts");
@@ -81698,7 +82899,7 @@ function spawnDaemon() {
     windowsHide: true
   });
   child.unref();
-  (0, import_node_fs5.closeSync)(logFd);
+  (0, import_node_fs6.closeSync)(logFd);
   return child.pid ?? -1;
 }
 function selfHealDaemonLock(health) {
@@ -81786,7 +82987,7 @@ async function ensureWithRetry(ensure, attempts = 4) {
       return await ensure();
     } catch (err) {
       lastError = err;
-      if (i < attempts - 1) await new Promise((resolve5) => setTimeout(resolve5, 500 * (i + 1)));
+      if (i < attempts - 1) await new Promise((resolve6) => setTimeout(resolve6, 500 * (i + 1)));
     }
   }
   throw lastError;
@@ -81892,7 +83093,7 @@ async function runStdioProxy(options) {
       }
     }
   }
-  return new Promise((resolve5, reject) => {
+  return new Promise((resolve6, reject) => {
     let buffer = "";
     stdin.setEncoding("utf8");
     stdin.on("data", (chunk) => {
@@ -81915,7 +83116,7 @@ async function runStdioProxy(options) {
           }).catch(() => {
           });
         }
-        resolve5();
+        resolve6();
       }, reject);
     });
     stdin.on("error", reject);
@@ -82158,7 +83359,7 @@ var reimportChain = Promise.resolve();
 function reimportThrottle() {
   const run = reimportChain.then(async () => {
     const wait = lastReimportAt + REIMPORT_MIN_INTERVAL_MS - Date.now();
-    if (wait > 0) await new Promise((resolve5) => setTimeout(resolve5, wait));
+    if (wait > 0) await new Promise((resolve6) => setTimeout(resolve6, wait));
     lastReimportAt = Date.now();
   });
   reimportChain = run.catch(() => {
@@ -82704,9 +83905,9 @@ async function extractDeckText(zipBuffer, slideIndices, includeNotes) {
 }
 
 // server/tools/shared.ts
-var import_node_fs6 = require("node:fs");
-var import_node_os6 = require("node:os");
-var import_node_path6 = require("node:path");
+var import_node_fs7 = require("node:fs");
+var import_node_os7 = require("node:os");
+var import_node_path7 = require("node:path");
 var import_node_url2 = require("node:url");
 var localCopyCache = /* @__PURE__ */ new Map();
 var themeCache = /* @__PURE__ */ new Map();
@@ -82789,7 +83990,7 @@ async function getLocalCopyPath(connPool, target) {
   const filePath = target.filePath;
   if (filePath && !filePath.startsWith("http")) {
     const localPath = toLocalFilePath(filePath);
-    if (!(0, import_node_fs6.existsSync)(localPath)) throw new Error(`Local file not found: ${localPath}`);
+    if (!(0, import_node_fs7.existsSync)(localPath)) throw new Error(`Local file not found: ${localPath}`);
     return localPath;
   }
   const revCode = `
@@ -82800,7 +84001,7 @@ async function getLocalCopyPath(connPool, target) {
   `;
   const currentRevision = await connPool.sendCommand("executeCode", { code: revCode }, target.ws);
   const cached3 = localCopyCache.get(target.presentationId);
-  if (cached3 && cached3.revision === currentRevision && (0, import_node_fs6.existsSync)(cached3.localPath)) {
+  if (cached3 && cached3.revision === currentRevision && (0, import_node_fs7.existsSync)(cached3.localPath)) {
     return cached3.localPath;
   }
   const exportCode = `
@@ -82849,8 +84050,8 @@ async function getLocalCopyPath(connPool, target) {
   `;
   const base643 = await connPool.sendCommand("executeCode", { code: exportCode }, target.ws, 12e4);
   const filename = filePath ? decodeURIComponent(filePath.split("/").pop() || "presentation.pptx") : "presentation.pptx";
-  const dest = (0, import_node_path6.join)((0, import_node_os6.tmpdir)(), `pptbridge-${Date.now()}-${filename}`);
-  (0, import_node_fs6.writeFileSync)(dest, Buffer.from(base643, "base64"));
+  const dest = (0, import_node_path7.join)((0, import_node_os7.tmpdir)(), `pptbridge-${Date.now()}-${filename}`);
+  (0, import_node_fs7.writeFileSync)(dest, Buffer.from(base643, "base64"));
   localCopyCache.set(target.presentationId, { localPath: dest, revision: currentRevision });
   return dest;
 }
@@ -82969,21 +84170,21 @@ function registerChartTools(server, pool2, getSessionId, getActiveSessionCount) 
 
 // server/tools/documents.ts
 var import_node_child_process4 = require("node:child_process");
-var import_node_fs7 = require("node:fs");
-var import_node_path7 = require("node:path");
+var import_node_fs8 = require("node:fs");
+var import_node_path8 = require("node:path");
 var import_node_process2 = require("node:process");
 var import_node_util = require("node:util");
 var execFileAsync = (0, import_node_util.promisify)(import_node_child_process4.execFile);
 var DOCUMENT_EXTENSIONS = /* @__PURE__ */ new Set([".pptx", ".ppt", ".docx", ".doc", ".xlsx", ".xls"]);
 function validateDocumentPath(inputPath) {
   if (!inputPath || typeof inputPath !== "string") throw new Error("A file path is required.");
-  const ext = (0, import_node_path7.extname)(inputPath).toLowerCase();
+  const ext = (0, import_node_path8.extname)(inputPath).toLowerCase();
   if (!DOCUMENT_EXTENSIONS.has(ext)) {
     throw new Error(
       `Unsupported file type "${ext}". Expected a PowerPoint, Word or Excel document (.pptx/.ppt/.docx/.doc/.xlsx/.xls).`
     );
   }
-  if (!(0, import_node_fs7.existsSync)(inputPath)) {
+  if (!(0, import_node_fs8.existsSync)(inputPath)) {
     throw new Error(`File not found: ${inputPath}. Generate the document first, then open it.`);
   }
   return { ext };
@@ -83036,17 +84237,17 @@ function registerDocumentTools(server, pool2, getSessionId, getActiveSessionCoun
         formatting
       }) => {
         if (!filePath || typeof filePath !== "string") throw new Error("A file path is required.");
-        if ((0, import_node_path7.extname)(filePath).toLowerCase() !== ".pptx") {
-          throw new Error(`Unsupported file type "${(0, import_node_path7.extname)(filePath)}". Only .pptx can be imported.`);
+        if ((0, import_node_path8.extname)(filePath).toLowerCase() !== ".pptx") {
+          throw new Error(`Unsupported file type "${(0, import_node_path8.extname)(filePath)}". Only .pptx can be imported.`);
         }
-        if (!(0, import_node_fs7.existsSync)(filePath)) {
+        if (!(0, import_node_fs8.existsSync)(filePath)) {
           throw new Error(`File not found: ${filePath}. Generate the presentation first, then import it.`);
         }
-        const size = (0, import_node_fs7.statSync)(filePath).size;
+        const size = (0, import_node_fs8.statSync)(filePath).size;
         if (size > 200 * 1024 * 1024) {
           throw new Error(`File too large to import: ${Math.round(size / 1024 / 1024)} MB (max 200 MB).`);
         }
-        const base643 = (0, import_node_fs7.readFileSync)(filePath).toString("base64");
+        const base643 = (0, import_node_fs8.readFileSync)(filePath).toString("base64");
         const dest = pool2.resolveTarget(presentationId);
         const optionsArg = buildInsertOptions(formatting);
         const insertCode = `
@@ -84761,7 +85962,7 @@ function registerGeometryTools(server, pool2, getSessionId, getActiveSessionCoun
 }
 
 // server/tools/inspect.ts
-var import_node_fs8 = require("node:fs");
+var import_node_fs9 = require("node:fs");
 var import_jszip2 = __toESM(require_lib4(), 1);
 function registerInspectTools(server, pool2, getSessionId, getActiveSessionCount) {
   server.tool(
@@ -84879,7 +86080,7 @@ function registerInspectTools(server, pool2, getSessionId, getActiveSessionCount
       let layouts;
       try {
         const localPath = await getLocalCopyPath(pool2, target);
-        const fileData = (0, import_node_fs8.readFileSync)(localPath);
+        const fileData = (0, import_node_fs9.readFileSync)(localPath);
         const zip = await import_jszip2.default.loadAsync(fileData);
         layouts = await extractLayoutsFromZip(zip);
       } catch {
@@ -85193,11 +86394,11 @@ ${textParts.join("\n")}` : "\n(no text content)";
 }
 
 // server/tools/media.ts
-var import_node_fs10 = require("node:fs");
+var import_node_fs11 = require("node:fs");
 
 // server/icons.ts
-var import_node_fs9 = require("node:fs");
-var import_node_path8 = require("node:path");
+var import_node_fs10 = require("node:fs");
+var import_node_path9 = require("node:path");
 var import_node_url3 = require("node:url");
 var import_meta2 = {};
 var MANIFEST_URL = "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/fonts/FluentSystemIcons-Regular.json";
@@ -85234,8 +86435,8 @@ function buildIndexFromManifest(manifest) {
 }
 function loadStaticIndex() {
   try {
-    const dir = (0, import_node_path8.dirname)((0, import_node_url3.fileURLToPath)(import_meta2.url));
-    const raw = (0, import_node_fs9.readFileSync)((0, import_node_path8.join)(dir, "icon-index.json"), "utf-8");
+    const dir = (0, import_node_path9.dirname)((0, import_node_url3.fileURLToPath)(import_meta2.url));
+    const raw = (0, import_node_fs10.readFileSync)((0, import_node_path9.join)(dir, "icon-index.json"), "utf-8");
     const data = JSON.parse(raw);
     return data.map((e) => ({
       name: e.n,
@@ -85380,7 +86581,7 @@ function registerMediaTools(server, pool2, getSessionId, getActiveSessionCount) 
       const slideIndex = slide !== void 0 ? slide - 1 : void 0;
       let base64Data;
       if (sourceType === "file") {
-        base64Data = (0, import_node_fs10.readFileSync)(source).toString("base64");
+        base64Data = (0, import_node_fs11.readFileSync)(source).toString("base64");
       } else if (sourceType === "url") {
         const resp = await fetch(source);
         if (!resp.ok) {
@@ -85523,7 +86724,7 @@ return new Promise(function(resolve, reject) {
 }
 
 // server/tools/notes.ts
-var import_node_fs11 = require("node:fs");
+var import_node_fs12 = require("node:fs");
 var import_jszip3 = __toESM(require_lib4(), 1);
 
 // server/notes-helpers.ts
@@ -85743,7 +86944,7 @@ function registerNotesTools(server, pool2, getSessionId, getActiveSessionCount) 
     withTool(async ({ slideRange, presentationId }) => {
       const target = pool2.resolveTarget(presentationId);
       const localPath = await getLocalCopyPath(pool2, target);
-      const data = (0, import_node_fs11.readFileSync)(localPath);
+      const data = (0, import_node_fs12.readFileSync)(localPath);
       const zip = await import_jszip3.default.loadAsync(data);
       const indices = parseSlideRange(slideRange);
       const notesMap = await readNotesFromDeck(zip, indices);
@@ -85756,7 +86957,7 @@ function registerNotesTools(server, pool2, getSessionId, getActiveSessionCount) 
 }
 
 // server/tools/slides.ts
-var import_node_fs12 = require("node:fs");
+var import_node_fs13 = require("node:fs");
 var import_jszip4 = __toESM(require_lib4(), 1);
 function registerSlideTools(server, pool2, getSessionId, getActiveSessionCount) {
   server.tool(
@@ -85817,7 +87018,7 @@ function registerSlideTools(server, pool2, getSessionId, getActiveSessionCount) 
       let preChecked = false;
       try {
         const localPath = await getLocalCopyPath(pool2, target);
-        const fileData = (0, import_node_fs12.readFileSync)(localPath);
+        const fileData = (0, import_node_fs13.readFileSync)(localPath);
         const zip = await import_jszip4.default.loadAsync(fileData);
         layouts = await extractLayoutsFromZip(zip);
         preChecked = true;
@@ -86092,7 +87293,7 @@ function registerSlideTools(server, pool2, getSessionId, getActiveSessionCount) 
 }
 
 // server/tools/text.ts
-var import_node_fs13 = require("node:fs");
+var import_node_fs14 = require("node:fs");
 function registerTextTools(server, pool2, getSessionId, getActiveSessionCount) {
   server.tool(
     "edit_shape_paragraphs",
@@ -86162,7 +87363,7 @@ function registerTextTools(server, pool2, getSessionId, getActiveSessionCount) {
     withTool(async ({ slideRange, includeNotes, presentationId }) => {
       const target = pool2.resolveTarget(presentationId);
       const localPath = await getLocalCopyPath(pool2, target);
-      const zipBuffer = (0, import_node_fs13.readFileSync)(localPath);
+      const zipBuffer = (0, import_node_fs14.readFileSync)(localPath);
       const indices = slideRange ? parseSlideRange(slideRange) : null;
       const deckText = await extractDeckText(zipBuffer, indices, includeNotes === true);
       const result = deckText.map((s) => ({ ...s, slide: s.slide + 1 }));
@@ -87479,15 +88680,15 @@ var BRIDGE_DEFAULT_HTTP_PORT = 8790;
 var BRIDGE_DEFAULT_HTTPS_PORT = 8791;
 var MCP_HTTP_PORT = Number(process.env.MCP_PORT) || 8792;
 var MAX_HTTP_BODY_BYTES = 16 * 1024 * 1024;
-var SCRIPT_DIR2 = typeof __dirname !== "undefined" ? __dirname : (0, import_node_path9.dirname)((0, import_node_url4.fileURLToPath)(import_meta3.url));
-var PROJECT_ROOT2 = (0, import_node_path9.resolve)(SCRIPT_DIR2, "..");
-var BRIDGE_CERT_PATH = process.env.BRIDGE_CERT_PATH || (0, import_node_path9.resolve)(PROJECT_ROOT2, "certs", "localhost.pem");
-var BRIDGE_KEY_PATH = process.env.BRIDGE_KEY_PATH || (0, import_node_path9.resolve)(PROJECT_ROOT2, "certs", "localhost-key.pem");
-var ADDIN_STATIC_DIR = (0, import_node_path9.resolve)(PROJECT_ROOT2, "addin");
+var SCRIPT_DIR2 = typeof __dirname !== "undefined" ? __dirname : (0, import_node_path10.dirname)((0, import_node_url4.fileURLToPath)(import_meta3.url));
+var PROJECT_ROOT2 = (0, import_node_path10.resolve)(SCRIPT_DIR2, "..");
+var BRIDGE_CERT_PATH = process.env.BRIDGE_CERT_PATH || (0, import_node_path10.resolve)(PROJECT_ROOT2, "certs", "localhost.pem");
+var BRIDGE_KEY_PATH = process.env.BRIDGE_KEY_PATH || (0, import_node_path10.resolve)(PROJECT_ROOT2, "certs", "localhost-key.pem");
+var ADDIN_STATIC_DIR = (0, import_node_path10.resolve)(PROJECT_ROOT2, "addin");
 setManifestDir(ADDIN_STATIC_DIR);
 var PKG_VERSION = (() => {
   try {
-    return JSON.parse((0, import_node_fs14.readFileSync)((0, import_node_path9.resolve)(PROJECT_ROOT2, "package.json"), "utf8")).version;
+    return JSON.parse((0, import_node_fs15.readFileSync)((0, import_node_path10.resolve)(PROJECT_ROOT2, "package.json"), "utf8")).version;
   } catch {
     return "0.0.0";
   }
@@ -87537,7 +88738,7 @@ if (setupRequested) {
   });
 }
 var bridgeTls = process.env.BRIDGE_TLS === "1";
-if (bridgeActive && bridgeTls && (!(0, import_node_fs14.existsSync)(BRIDGE_CERT_PATH) || !(0, import_node_fs14.existsSync)(BRIDGE_KEY_PATH))) {
+if (bridgeActive && bridgeTls && (!(0, import_node_fs15.existsSync)(BRIDGE_CERT_PATH) || !(0, import_node_fs15.existsSync)(BRIDGE_KEY_PATH))) {
   console.error(
     `Error: BRIDGE_TLS=1 but TLS certificate files not found.
   Expected: ${BRIDGE_CERT_PATH} and ${BRIDGE_KEY_PATH}
@@ -87578,7 +88779,7 @@ var MIME_TYPES = {
   ".xml": "application/xml; charset=UTF-8"
 };
 function getMimeType(filePath) {
-  const ext = (0, import_node_path9.extname)(filePath);
+  const ext = (0, import_node_path10.extname)(filePath);
   return MIME_TYPES[ext] ?? "application/octet-stream";
 }
 var RequestBodyTooLargeError = class extends Error {
@@ -87593,7 +88794,7 @@ function respondJson(res, statusCode, payload) {
   res.end(JSON.stringify(payload));
 }
 function parseJsonBody(req) {
-  const { promise: promise2, resolve: resolve5, reject } = Promise.withResolvers();
+  const { promise: promise2, resolve: resolve6, reject } = Promise.withResolvers();
   const chunks = [];
   let receivedBytes = 0;
   let tooLarge = false;
@@ -87612,7 +88813,7 @@ function parseJsonBody(req) {
       return;
     }
     try {
-      resolve5(JSON.parse(Buffer.concat(chunks).toString()));
+      resolve6(JSON.parse(Buffer.concat(chunks).toString()));
     } catch {
       reject(new Error("Invalid JSON body"));
     }
@@ -87635,7 +88836,7 @@ async function handleMcpPost(req, res) {
       await mcpHttpTransports.get(sessionId).handleRequest(req, res, body);
     } else if (!sessionId && isInitializeRequest(body)) {
       const transport = new StreamableHTTPServerTransport({
-        sessionIdGenerator: () => (0, import_node_crypto3.randomUUID)(),
+        sessionIdGenerator: () => (0, import_node_crypto4.randomUUID)(),
         enableDnsRebindingProtection: true,
         // The same transport serves both the dedicated MCP HTTP port and
         // MCP-on-the-bridge, so allow both ports (plain + TLS) on both hosts.
@@ -87757,7 +88958,7 @@ function serveStatic(req, res) {
       res.end(resolved);
       return;
     }
-    (0, import_node_fs14.readFile)(resolved.filePath, (err, data) => {
+    (0, import_node_fs15.readFile)(resolved.filePath, (err, data) => {
       if (err) {
         res.writeHead(404, { "Content-Type": "text/plain" });
         res.end("file not found");
@@ -87812,22 +89013,22 @@ function serveStatic(req, res) {
   }
   const urlPath = rawUrl === "/" ? "/index.html" : rawUrl;
   console.error(`[bridge] GET ${rawUrl}`);
-  const filePath = (0, import_node_path9.resolve)((0, import_node_path9.join)(ADDIN_STATIC_DIR, urlPath));
-  const relToStaticDir = (0, import_node_path9.relative)(ADDIN_STATIC_DIR, filePath);
-  if (relToStaticDir.startsWith("..") || (0, import_node_path9.resolve)(ADDIN_STATIC_DIR, relToStaticDir) !== filePath) {
+  const filePath = (0, import_node_path10.resolve)((0, import_node_path10.join)(ADDIN_STATIC_DIR, urlPath));
+  const relToStaticDir = (0, import_node_path10.relative)(ADDIN_STATIC_DIR, filePath);
+  if (relToStaticDir.startsWith("..") || (0, import_node_path10.resolve)(ADDIN_STATIC_DIR, relToStaticDir) !== filePath) {
     res.writeHead(403, { "Content-Type": "text/plain" });
     res.end("403 Forbidden");
     return;
   }
-  if (!(0, import_node_fs14.existsSync)(filePath)) {
+  if (!(0, import_node_fs15.existsSync)(filePath)) {
     res.writeHead(404, { "Content-Type": "text/plain" });
     res.end("404 Not Found");
     return;
   }
-  const raw = (0, import_node_fs14.readFileSync)(filePath);
+  const raw = (0, import_node_fs15.readFileSync)(filePath);
   const mimeType = getMimeType(filePath);
   let content = raw;
-  if ((0, import_node_path9.extname)(filePath) === ".xml") {
+  if ((0, import_node_path10.extname)(filePath) === ".xml") {
     content = substituteManifestPort(
       raw.toString(),
       bridgeTls ? BRIDGE_DEFAULT_HTTPS_PORT : BRIDGE_DEFAULT_HTTP_PORT,
@@ -87846,7 +89047,7 @@ function serveStatic(req, res) {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Private-Network": "true"
   };
-  const isAssetImage = relToStaticDir.startsWith(`assets${import_node_path9.sep}`);
+  const isAssetImage = relToStaticDir.startsWith(`assets${import_node_path10.sep}`);
   if (!isAssetImage) {
     headers["Cache-Control"] = "no-store";
   }
@@ -87855,13 +89056,13 @@ function serveStatic(req, res) {
 }
 var wsSelfTest = null;
 function startBridgeServer(onListening) {
-  const useTls = bridgeTls && (0, import_node_fs14.existsSync)(BRIDGE_CERT_PATH) && (0, import_node_fs14.existsSync)(BRIDGE_KEY_PATH);
-  const bridgeServer = useTls ? (0, import_node_https.createServer)({ cert: (0, import_node_fs14.readFileSync)(BRIDGE_CERT_PATH), key: (0, import_node_fs14.readFileSync)(BRIDGE_KEY_PATH) }, serveStatic) : (0, import_node_http4.createServer)(serveStatic);
+  const useTls = bridgeTls && (0, import_node_fs15.existsSync)(BRIDGE_CERT_PATH) && (0, import_node_fs15.existsSync)(BRIDGE_KEY_PATH);
+  const bridgeServer = useTls ? (0, import_node_https2.createServer)({ cert: (0, import_node_fs15.readFileSync)(BRIDGE_CERT_PATH), key: (0, import_node_fs15.readFileSync)(BRIDGE_KEY_PATH) }, serveStatic) : (0, import_node_http5.createServer)(serveStatic);
   const allowedOrigins = /* @__PURE__ */ new Set();
-  for (const host of ["localhost", "127.0.0.1", (0, import_node_os7.hostname)()]) {
+  for (const host of ["localhost", "127.0.0.1", (0, import_node_os8.hostname)()]) {
     allowedOrigins.add(`${useTls ? "https" : "http"}://${host.toLowerCase()}:${BRIDGE_PORT}`);
   }
-  for (const ifaces of Object.values((0, import_node_os7.networkInterfaces)())) {
+  for (const ifaces of Object.values((0, import_node_os8.networkInterfaces)())) {
     for (const iface of ifaces ?? []) {
       if (iface.family === "IPv4" && !iface.internal) {
         allowedOrigins.add(`${useTls ? "https" : "http"}://${iface.address}:${BRIDGE_PORT}`);
@@ -87988,6 +89189,7 @@ function startBridgeServer(onListening) {
     console.error(`  ${bridgeWsScheme.toUpperCase()}:  ${bridgeWsScheme}://localhost:${BRIDGE_PORT}`);
     console.error(`  MCP:  ${bridgeScheme}://localhost:${BRIDGE_PORT}/mcp`);
     if (!stdioActive) claimDaemonLock(process.pid);
+    initPeerCollab(pool, BRIDGE_CERT_PATH, BRIDGE_KEY_PATH);
     onListening?.();
     if (!stdioActive) {
       const selfTestUrl = `${bridgeWsScheme}://localhost:${BRIDGE_PORT}/?selftest=1`;
@@ -88070,7 +89272,7 @@ function startMcpHttpServer() {
     res.writeHead(404, { "Content-Type": "text/plain" });
     res.end("MCP endpoint is at /mcp");
   }
-  const mcpHttpServer = (0, import_node_http4.createServer)(handleMcpHttpRequest);
+  const mcpHttpServer = (0, import_node_http5.createServer)(handleMcpHttpRequest);
   mcpHttpServer.on("error", (err) => {
     if (err.code === "EADDRINUSE") {
       console.error(`Error: Port ${MCP_HTTP_PORT} is already in use. Another instance may be running.`);
