@@ -1,0 +1,12 @@
+node_modules/
+certs/
+*.pem
+*.key
+*.log
+.env
+daemon.env
+.office-live-mcp/
+.DS_Store
+Thumbs.db
+*.bak
+_staging/

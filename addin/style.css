@@ -1,0 +1,1135 @@
+/* Office Live MCP Taskpane Styles */
+
+:root {
+  --accent: #107c10;
+  --accent-soft: #e9f5e9;
+  --accent-strong: #0b5e0b;
+  --surface: #ffffff;
+  --canvas: #f4f6f4;
+  --border: #e2e6e2;
+  --text: #26302a;
+  --text-muted: #6b756e;
+  --radius: 10px;
+  --shadow-sm: 0 1px 2px rgb(20 40 20 / 6%);
+  --shadow-md: 0 2px 8px rgb(20 40 20 / 8%);
+  /* One height for every toolbar/action control (buttons and dropdowns). */
+  --control-h: 30px;
+  /* One vertical rhythm between every block of the chat panel. */
+  --gap: 6px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+/* [hidden] must win over any author display value (buttons are inline-flex,
+   the reasoning strip is flex); the UA rule alone loses to those. */
+[hidden] {
+  display: none !important;
+}
+
+body {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* macOS draws a personality menu (34x32px) in the top-right corner. The
+     mode tabs sit beside it (right margin below) instead of under it, so the
+     pane needs no extra top padding on either platform. */
+  padding: 6px 16px 8px;
+  background: var(--canvas);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  /* The document never scrolls: .chat-messages is the only scroller, so the
+     input row stays pinned at the bottom of the taskpane viewport. */
+  overflow: hidden;
+}
+
+h1 {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin-bottom: 3px;
+  color: var(--text-muted);
+}
+
+/* ---------- Bridge mode ---------- */
+
+/* Status indicator with colored dot */
+.status {
+  font-size: 0.85rem;
+  padding: 6px 12px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Connected: green */
+.status.connected {
+  color: #107c10;
+  background: #dff6dd;
+}
+
+.status.connected::before {
+  background: #107c10;
+}
+
+/* Disconnected: red */
+.status.disconnected {
+  color: #a80000;
+  background: #fde7e9;
+}
+
+.status.disconnected::before {
+  background: #a80000;
+}
+
+/* Connecting: yellow/amber */
+.status.connecting {
+  color: #797600;
+  background: #fff4ce;
+}
+
+.status.connecting::before {
+  background: #c19c00;
+}
+
+.info {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-align: center;
+  margin-top: 16px;
+  line-height: 1.4;
+}
+
+.detail {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 8px;
+}
+
+.detail span {
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.75rem;
+}
+
+.closeable-hint {
+  font-size: 0.8rem;
+  color: #555;
+  text-align: center;
+  margin-top: 16px;
+  line-height: 1.5;
+  padding: 10px 12px;
+  background: #e8f4e8;
+  border-radius: var(--radius);
+  border: 1px solid #c3dfc3;
+}
+
+/* ---------- Mode tabs (segmented control) ---------- */
+
+.mode-tabs {
+  display: flex;
+  gap: 3px;
+  margin-bottom: var(--gap);
+  padding: 3px;
+  background: rgb(20 40 20 / 6%);
+  border-radius: 999px;
+  width: 100%;
+}
+
+/* macOS only: the personality menu (34x32px) sits in the top-right corner.
+   The tabs keep an equal inset on both sides so they stay centred in the
+   pane, and the pane's 3px top padding lines their middle up with the
+   menu's (body.win is set on Windows, which has no such menu). */
+body:not(.win) {
+  padding-top: 3px;
+}
+
+body:not(.win) .mode-tabs {
+  width: calc(100% - 44px);
+}
+
+.mode-tab {
+  flex: 1;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  box-shadow: none;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.mode-tab:hover {
+  color: var(--text);
+  background: transparent;
+  box-shadow: none;
+}
+
+.mode-tab.active {
+  background: var(--surface);
+  color: var(--accent-strong);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+.mode-panel {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Toolbar, status, reasoning strip, chips and input keep their natural
+   height; only .chat-messages (flex: 1 1 auto, min-height: 0) absorbs the
+   remaining space. Without this, a tight viewport squeezes the reasoning
+   strip shut (overflow: hidden makes its flex minimum size zero). */
+.mode-panel > * {
+  flex-shrink: 0;
+}
+
+/* Chat panel blocks are spaced by the column gap alone (no per-block
+   margins), so the rhythm stays even whichever blocks are present. */
+#mode-chat {
+  gap: var(--gap);
+}
+
+/* Empty containers take no row, so they add no stray gap either. */
+.form-cards:empty,
+.selection-chips:empty,
+.attachment-chips:empty {
+  display: none;
+}
+
+.mode-panel.hidden {
+  display: none;
+}
+
+/* ---------- Shared controls ---------- */
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 7px 12px;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    box-shadow 0.12s ease,
+    transform 0.08s ease;
+}
+
+button:hover {
+  background: #f7f9f7;
+  border-color: #cfd6cf;
+  box-shadow: var(--shadow-md);
+}
+
+button:active {
+  transform: scale(0.97);
+  box-shadow: none;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid rgb(16 124 16 / 35%);
+  outline-offset: 1px;
+}
+
+.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(16 124 16 / 30%);
+}
+
+.primary:hover {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  box-shadow: 0 2px 8px rgb(16 124 16 / 30%);
+}
+
+input,
+textarea,
+select {
+  font-family: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  transition: border-color 0.12s ease;
+}
+
+input:hover,
+textarea:hover,
+select:hover {
+  border-color: #cfd6cf;
+}
+
+/* Dropdowns: native arrow replaced by a thin chevron, same look as buttons. */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 0 26px 0 10px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236b756e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 10px 6px;
+}
+
+/* Toolbar and action rows: every control exactly --control-h tall. */
+.chat-toolbar > button,
+.chat-toolbar > select,
+.chat-input-actions > button,
+.chat-input-actions > select {
+  height: var(--control-h);
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* ---------- OpenCode chat ---------- */
+
+.chat-toolbar,
+.chat-input-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+
+/* Selection context chip */
+.selection-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.selection-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 10px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  background: var(--accent-soft);
+  border: 1px solid #c3dfc3;
+  border-radius: 8px;
+}
+
+.selection-chip span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selection-chip button {
+  padding: 1px 6px;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  border-radius: 6px;
+}
+
+/* Pasted image attachment chips — same chip language, thumbnail instead of text */
+.attachment-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: 100%;
+}
+
+.attachment-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  background: var(--accent-soft);
+  border: 1px solid #c3dfc3;
+  border-radius: 8px;
+  max-width: 100%;
+}
+
+.attachment-chip img {
+  width: 32px;
+  height: 32px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.attachment-chip span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-chip button {
+  padding: 1px 6px;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  border-radius: 6px;
+}
+
+/* Reasoning strip — one compact row pinned above the messages:
+   [indicator] Reasoning [ticker window ........] . The window crawls the
+   live reasoning (chat.js drives it with a rAF loop) and fades out at the
+   left edge, so text dissolves instead of being cut off. After the step the
+   window shows a static one-line preview with an ellipsis. Clicking expands
+   the full text onto its own row below. */
+.reasoning-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 7px;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+  overflow: hidden;
+  line-height: 1.4;
+  height: 28px;
+  transition: background-color 0.15s ease;
+}
+
+.reasoning-strip:hover {
+  background: var(--accent-soft);
+}
+
+/* display:flex above would otherwise override the UA [hidden] rule. The
+   activity row keeps the height, so the strip may vanish entirely. */
+.reasoning-strip[hidden] {
+  display: none;
+}
+
+.reasoning-strip.expanded {
+  height: auto;
+  padding-bottom: 8px;
+}
+
+/* Indicator: pulsing dot while live, chevron once the step is done. */
+.reasoning-icon {
+  flex: none;
+  width: 10px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.reasoning-icon::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-right: 1.5px solid var(--text-muted);
+  border-bottom: 1.5px solid var(--text-muted);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.reasoning-strip.expanded .reasoning-icon::before {
+  transform: rotate(45deg);
+}
+
+.reasoning-strip.live .reasoning-icon::before {
+  width: 6px;
+  height: 6px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: none;
+  animation: reasoning-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes reasoning-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.75);
+  }
+}
+
+.reasoning-label {
+  flex: none;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.reasoning-strip.live .reasoning-label {
+  color: var(--accent);
+}
+
+/* The window clips the (wider than the strip) ticker text. */
+.reasoning-window {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.reasoning-text {
+  font-family: inherit;
+  font-size: 0.68rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Only the first copy ever shows: the band follows the tail of the text,
+   so it never wraps around to the second copy. */
+.reasoning-text > span:nth-child(2) {
+  display: none;
+}
+
+/* Live: the ticker band, translated by chat.js; the left edge fades out. */
+.reasoning-strip.live:not(.expanded) .reasoning-window {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 28px);
+  mask-image: linear-gradient(to right, transparent, #000 28px);
+}
+
+.reasoning-strip.live:not(.expanded) .reasoning-text {
+  display: flex;
+  width: max-content;
+  overflow: visible;
+  font-style: italic;
+  will-change: transform;
+}
+
+/* Expanded: the window drops onto its own full-width row and shows the
+   whole text, wrapped and scrollable (pinned to the tail by chat.js). */
+.reasoning-strip.expanded .reasoning-window {
+  flex-basis: 100%;
+  order: 10;
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.reasoning-strip.expanded .reasoning-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 160px;
+  overflow-y: auto;
+  user-select: text;
+  cursor: text;
+  transform: none !important;
+}
+
+.chat-input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  width: 100%;
+}
+
+.chat-input textarea {
+  width: 100%;
+  font-size: 0.79rem;
+  line-height: 1.35;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  resize: none;
+  /* Never below two lines (rows="2"), even if a measurement goes wrong;
+     autoGrowInput grows it while typing. 14px = vertical padding + border. */
+  min-height: calc(2 * 1.35em + 14px);
+  overflow-y: hidden;
+}
+
+.chat-input-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.chat-input-spacer {
+  flex: 1;
+}
+
+.chat-toolbar {
+  align-items: center;
+}
+
+/* Two selects share the toolbar row: session gets the wider share. */
+.chat-toolbar #oc-session {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.chat-input-actions .stop {
+  color: #b3261e;
+  background: #fdecea;
+  border-color: #f5c6c2;
+}
+
+.chat-input-actions .stop:hover {
+  background: #fbd9d5;
+  border-color: #eea9a3;
+}
+
+/* Model picker lives in the bottom action row, compact next to the buttons. */
+.chat-input-actions #oc-model {
+  flex: 1 1 30%;
+  min-width: 0;
+  color: var(--text-muted);
+}
+
+.chat-toolbar select {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Activity row: status line and reasoning strip share ONE row of fixed
+   height above the message scroller. It sits in a flex column, so ANY height
+   change would resize the chat viewport and push the newest message out of
+   view; the row therefore keeps its 28px even when both are empty, and only
+   grows while the reasoning is expanded. */
+.activity-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+}
+
+.activity-row:has(.reasoning-strip.expanded) {
+  height: auto;
+  align-items: flex-start;
+}
+
+/* While reasoning streams, its pulsing dot already says "busy". */
+.activity-row:has(.reasoning-strip.live) .chat-status[data-kind="busy"] {
+  display: none;
+}
+
+/* Status line: icon + one line of text. data-kind (set by setChatStatus)
+   picks icon and colour. Next to a reasoning strip it takes at most half. */
+.chat-status {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  display: block;
+  line-height: 28px;
+  padding: 0 2px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.activity-row:has(.reasoning-strip:not([hidden])) .chat-status {
+  max-width: 50%;
+}
+
+.chat-status:empty {
+  display: none;
+}
+
+.chat-status::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  margin: -2px 6px 0 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  opacity: 0.6;
+}
+
+.chat-status[data-kind="busy"] {
+  color: var(--accent-strong);
+}
+
+.chat-status[data-kind="busy"]::before {
+  width: 10px;
+  height: 10px;
+  background: none;
+  opacity: 1;
+  border: 1.5px solid rgb(16 124 16 / 20%);
+  border-top-color: var(--accent);
+  animation: status-spin 0.8s linear infinite;
+}
+
+.chat-status[data-kind="error"] {
+  color: #b3261e;
+}
+
+.chat-status[data-kind="error"]::before {
+  background: #b3261e;
+  opacity: 1;
+}
+
+@keyframes status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.chat-messages {
+  flex: 1 1 auto;
+  width: 100%;
+  /* Shrinkable: the flex column must always fit the taskpane viewport so
+     this box — not the document — is the scroller. */
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: var(--shadow-sm);
+}
+
+.chat-messages::-webkit-scrollbar {
+  width: 8px;
+}
+
+.chat-messages::-webkit-scrollbar-thumb {
+  background: rgb(20 40 20 / 15%);
+  border-radius: 4px;
+}
+
+.chat-message {
+  font-size: 0.79rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 8px 11px;
+  border-radius: 14px;
+  max-width: 88%;
+  box-shadow: var(--shadow-sm);
+  animation: message-in 0.18s ease-out;
+}
+
+.chat-image {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.chat-message.user {
+  align-self: flex-end;
+  background: var(--accent);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.chat-message.assistant {
+  align-self: flex-start;
+  background: #f1f4f1;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+}
+
+/* ---------- Markdown in assistant bubbles (addin/markdown.js) ---------- */
+.chat-message.md {
+  white-space: normal; /* markdown-it emits the line breaks itself */
+}
+
+.chat-message.md > :first-child {
+  margin-top: 0;
+}
+
+.chat-message.md > :last-child {
+  margin-bottom: 0;
+}
+
+.chat-message.md p,
+.chat-message.md ul,
+.chat-message.md ol,
+.chat-message.md pre,
+.chat-message.md blockquote,
+.chat-message.md .md-table-wrap {
+  margin: 0 0 7px;
+}
+
+.chat-message.md h1,
+.chat-message.md h2,
+.chat-message.md h3,
+.chat-message.md h4,
+.chat-message.md h5,
+.chat-message.md h6 {
+  margin: 10px 0 4px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.chat-message.md h1 {
+  font-size: 0.92rem;
+}
+
+.chat-message.md h2 {
+  font-size: 0.87rem;
+}
+
+.chat-message.md ul,
+.chat-message.md ol {
+  padding-left: 18px;
+}
+
+.chat-message.md li + li {
+  margin-top: 2px;
+}
+
+.chat-message.md li > ul,
+.chat-message.md li > ol {
+  margin: 2px 0 0;
+}
+
+.chat-message.md code {
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgb(20 40 20 / 7%);
+}
+
+.chat-message.md pre {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #e6ebe6;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.chat-message.md pre code {
+  padding: 0;
+  background: none;
+  font-size: 0.68rem;
+  line-height: 1.5;
+}
+
+.chat-message.md blockquote {
+  padding-left: 9px;
+  border-left: 3px solid #cfd6cf;
+  color: var(--text-muted);
+}
+
+.chat-message.md hr {
+  margin: 9px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.chat-message.md a {
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Tables: scroll sideways inside the bubble instead of widening the pane. */
+.chat-message.md .md-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.chat-message.md table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.chat-message.md th,
+.chat-message.md td {
+  padding: 5px 8px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+
+.chat-message.md th + th,
+.chat-message.md td + td {
+  border-left: 1px solid var(--border);
+}
+
+.chat-message.md th {
+  font-weight: 600;
+  background: var(--accent-soft);
+  white-space: nowrap;
+}
+
+.chat-message.md tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.chat-message.md tbody tr:nth-child(even) td {
+  background: #fafbfa;
+}
+
+.chat-message.streaming::after {
+  content: "▍";
+  color: var(--accent);
+  animation: caret-blink 0.9s steps(1) infinite;
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ---------- Question form cards ---------- */
+/* Pending OpenCode question forms (`question` tool), rendered above the
+   composer so an answer is never more than one glance away. */
+.form-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.form-card {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  box-shadow: var(--shadow-sm);
+  /* Long forms must scroll inside their card: the card sits above the
+     composer, outside the message scroller, so an unbounded card would
+     overflow the pane with no way to reach the bottom fields. */
+  max-height: 45vh;
+  overflow-y: auto;
+  animation: form-card-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes form-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.form-card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.form-card-title {
+  font-weight: 600;
+  font-size: 13px;
+  flex: 1;
+}
+
+.form-card-session {
+  font-size: 10px;
+  color: var(--text-muted);
+  font-family: ui-monospace, monospace;
+}
+
+.form-card-dismiss {
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+}
+
+.form-card-dismiss:hover {
+  color: var(--text);
+}
+
+.form-field {
+  margin-bottom: 8px;
+}
+
+.form-field-label {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.form-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.form-option:hover {
+  background: rgb(16 124 16 / 8%);
+}
+
+.form-option input {
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+
+.form-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.form-option-label {
+  font-weight: 500;
+}
+
+.form-option-desc {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.form-boolean {
+  display: flex;
+  gap: 6px;
+}
+
+.form-choice {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.form-choice.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.form-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-family: inherit;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.form-other {
+  margin-top: 4px;
+}
+
+.form-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.form-card-status {
+  flex: 1;
+  font-size: 11px;
+  color: var(--text-muted);
+  min-height: 1em;
+}
+
+.form-card-submit {
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 6px;
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.form-card-submit:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.form-card-submit:not(:disabled):hover {
+  background: var(--accent-strong);
+}
