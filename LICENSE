@@ -1,7 +1,7 @@
 MIT License
 
 Copyright (c) 2026 Krzysztof Zarzycki (office-live-mcp base)
-Copyright (c) 2026 enmanuelhdzzz (Gemini for Msft Local extensions)
+Copyright (c) 2026 enmanuelhdzzz (Gemini for Msft Local)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -20,3 +20,23 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+===============================================================================
+DESCARGO DE RESPONSABILIDAD / ADDITIONAL DISCLAIMER (ESPAÑOL)
+===============================================================================
+
+Este software es completamente libre y gratuito, desarrollado de forma
+experimental con ayuda de la IA de Google Antigravity por un autor que no es
+desarrollador profesional, por lo que puede contener errores, bugs o
+comportamientos inesperados.
+
+El uso de este software corre íntegramente por cuenta y riesgo del usuario.
+En ningún caso el autor ni los colaboradores serán responsables de:
+  1. Pérdida, alteración o corrupción de archivos, documentos o datos.
+  2. Consecuencias legales, contractuales, regulatorias o de incumplimiento
+     normativo (incluyendo RGPD/GDPR, confidencialidad o secretos comerciales).
+  3. Cuestiones de privacidad, seguridad o tratamiento de datos derivados del
+     envío de contenido a través de Google Antigravity o de terceros servicios.
+
+Este proyecto es independiente y no está afiliado, avalado ni patrocinado por
+Google LLC, Microsoft Corporation ni Anthropic PBC.
