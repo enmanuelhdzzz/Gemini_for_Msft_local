@@ -17,7 +17,6 @@ import { currentBridgeToken, issueToken, requestHasValidToken } from './bridge-t
 import { resolveImageFileRequest } from './file-serve.ts'
 import { hasLocalHostHeader } from './host-check.ts'
 import { substituteManifestPort } from './manifest.ts'
-import { handleOpenCodeProxy } from './opencode-proxy.ts'
 import { initPeerCollab } from './peer-collab.ts'
 import { runSetup } from './setup.ts'
 import { handleSharePointCatalog, setManifestDir } from './sharepoint-catalog.ts'
@@ -416,31 +415,18 @@ function serveStatic(req: IncomingMessage, res: ServerResponse): void {
 
   const rawUrl = (req.url ?? '/').split('?')[0]
 
-  // Token gate for the sensitive routes (defense in depth, see bridge-token.ts):
-  // /opencode drives the OpenCode proxy with the injected service password and
-  // /file serves local images. The taskpane carries the token from its served
-  // entry page; everything else is rejected. Static assets, /health, /mcp and
-  // the WS upgrade stay open (external MCP clients cannot know the token).
-  if (
-    (rawUrl === '/opencode' ||
-      rawUrl.startsWith('/opencode/') ||
-      rawUrl === '/agy' ||
-      rawUrl.startsWith('/agy/') ||
-      rawUrl === '/file') &&
-    !requestHasValidToken(req)
-  ) {
-    res.writeHead(401, { 'Content-Type': 'text/plain' })
+  // Token gate for sensitive routes (defense in depth, see bridge-token.ts):
+  // /agy drives the local Antigravity CLI backend and /file serves local images.
+  // The taskpane carries the token from its served entry page; everything else
+  // is rejected. Static assets, /health, /mcp and the WS upgrade stay open.
+  if ((rawUrl === '/agy' || rawUrl.startsWith('/agy/') || rawUrl === '/file') && !requestHasValidToken(req)) {
+    res.writeHead(401, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' })
     res.end('missing or invalid bridge token')
     return
   }
 
   // Local Antigravity CLI chat backend for the Office taskpane.
   if (handleAgyChat(req, res, req.url ?? '/', pool)) {
-    return
-  }
-
-  // OpenCode reverse proxy — same-origin route for the taskpane chat mode.
-  if (handleOpenCodeProxy(req, res, req.url ?? '/')) {
     return
   }
 
@@ -460,7 +446,11 @@ function serveStatic(req: IncomingMessage, res: ServerResponse): void {
         res.end('file not found')
         return
       }
-      res.writeHead(200, { 'Content-Type': resolved.mime, 'Cache-Control': 'no-store' })
+      res.writeHead(200, {
+        'Content-Type': resolved.mime,
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      })
       res.end(data)
     })
     return
@@ -480,7 +470,11 @@ function serveStatic(req: IncomingMessage, res: ServerResponse): void {
   // `mcp: true` also lets stdio wrappers discover that this bridge serves /mcp
   // (MCP-on-the-bridge) and relay to it instead of spawning a doomed daemon.
   if (rawUrl === '/health' && req.method === 'GET') {
-    res.writeHead(200, { 'Content-Type': 'application/json' })
+    res.writeHead(200, {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    })
     res.end(
       JSON.stringify({
         status: 'ok',
@@ -571,6 +565,7 @@ function serveStatic(req: IncomingMessage, res: ServerResponse): void {
   }
   const headers: Record<string, string> = {
     'Content-Type': mimeType,
+    'X-Content-Type-Options': 'nosniff',
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Private-Network': 'true',
   }

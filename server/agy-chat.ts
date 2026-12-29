@@ -10,13 +10,15 @@
  */
 import type { ChildProcess } from 'node:child_process'
 import { execFile, spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { homedir } from 'node:os'
 import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import type { ConnectionPool } from './bridge.ts'
 import { BUILTIN_SKILLS, type OfficeSkill } from './office-skills-catalog.ts'
 import {
+  fetchPeerOpenFileSnapshot,
+  getCollabMentionData,
   getPeerOpenFilesSummary,
   getShareReasonForDoc,
   handleCollabApi,
@@ -34,6 +36,7 @@ const ATTACHMENTS_DIR = join(homedir(), '.office-live-mcp', 'attachments')
 const CHATS_FILE = join(homedir(), '.office-live-mcp', 'chats.json')
 const SKILLS_FILE = join(homedir(), '.office-live-mcp', 'skills.json')
 const INSTRUCTIONS_FILE = join(homedir(), '.office-live-mcp', 'instructions.json')
+const CONTACTS_FILE = join(homedir(), '.office-live-mcp', 'contacts.json')
 const MAX_SAVED_CHATS = 60
 
 export interface AgyModel {
@@ -62,8 +65,17 @@ function sendJson(res: ServerResponse, status: number, payload: unknown): void {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
   })
   res.end(JSON.stringify(payload))
+}
+
+function isSafeEntityId(id: string): boolean {
+  return typeof id === 'string' && /^[a-zA-Z0-9._-]{2,96}$/.test(id)
+}
+
+function isSafeModelId(model: string): boolean {
+  return typeof model === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,99}$/.test(model)
 }
 
 function sendSse(res: ServerResponse, event: string, data: unknown): void {
@@ -252,6 +264,10 @@ function handleGetChat(req: IncomingMessage, res: ServerResponse, chatId: string
     sendJson(res, 405, { error: 'Method not allowed' })
     return
   }
+  if (!isSafeEntityId(chatId)) {
+    sendJson(res, 400, { error: 'ID de conversación inválido' })
+    return
+  }
   const chat = loadAllChats().find((c) => c.id === chatId)
   if (!chat) {
     sendJson(res, 404, { error: 'Conversación no encontrada' })
@@ -320,6 +336,10 @@ function handleDeleteChat(req: IncomingMessage, res: ServerResponse, chatId: str
     sendJson(res, 405, { error: 'Method not allowed' })
     return
   }
+  if (!isSafeEntityId(chatId)) {
+    sendJson(res, 400, { error: 'ID de conversación inválido' })
+    return
+  }
   const chats = loadAllChats()
   const next = chats.filter((c) => c.id !== chatId)
   saveAllChats(next)
@@ -329,6 +349,10 @@ function handleDeleteChat(req: IncomingMessage, res: ServerResponse, chatId: str
 async function handleRenameChat(req: IncomingMessage, res: ServerResponse, chatId: string): Promise<void> {
   if (req.method !== 'POST' && req.method !== 'PATCH') {
     sendJson(res, 405, { error: 'Method not allowed' })
+    return
+  }
+  if (!isSafeEntityId(chatId)) {
+    sendJson(res, 400, { error: 'ID de conversación inválido' })
     return
   }
   try {
@@ -489,10 +513,314 @@ function handleDeleteSkill(req: IncomingMessage, res: ServerResponse, skillId: s
     sendJson(res, 405, { error: 'Method not allowed' })
     return
   }
+  if (!isSafeEntityId(skillId)) {
+    sendJson(res, 400, { error: 'ID de skill inválido' })
+    return
+  }
   const existing = loadCustomSkills()
   const next = existing.filter((s) => s.id !== skillId)
   saveCustomSkills(next)
   sendJson(res, 200, { deleted: next.length !== existing.length, skills: [...BUILTIN_SKILLS, ...next] })
+}
+
+interface LocalContact {
+  handle: string
+  name: string
+  email: string
+  source: 'outlook' | 'graph' | 'manual'
+  lastSubject?: string
+  lastDate?: string
+  lastSnippet?: string
+  updatedAt: string
+}
+
+function toMentionHandle(raw: string): string {
+  const clean = String(raw || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9._-]+/g, '_')
+    .replace(/^[_.-]+|[_.-]+$/g, '')
+    .slice(0, 32)
+  return clean || 'elemento'
+}
+
+function loadContacts(): LocalContact[] {
+  try {
+    if (!existsSync(CONTACTS_FILE)) return []
+    const parsed = JSON.parse(readFileSync(CONTACTS_FILE, 'utf8')) as unknown
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter((c): c is LocalContact => Boolean(c && typeof c === 'object' && typeof (c as LocalContact).handle === 'string'))
+  } catch {
+    return []
+  }
+}
+
+function saveContacts(list: LocalContact[]): void {
+  mkdirSync(dirname(CONTACTS_FILE), { recursive: true })
+  writeFileSync(CONTACTS_FILE, JSON.stringify(list.slice(0, 120), null, 2) + '\n', 'utf8')
+}
+
+async function handleRegisterContacts(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  if (req.method !== 'POST') {
+    sendJson(res, 405, { error: 'Method not allowed' })
+    return
+  }
+  try {
+    const body = await readJsonBody(req)
+    const rawList = Array.isArray(body.participants) ? body.participants : []
+    const subject = typeof body.subject === 'string' ? body.subject.slice(0, 160) : ''
+    const date = typeof body.date === 'string' ? body.date : new Date().toISOString()
+    const snippet = typeof body.snippet === 'string' ? body.snippet.slice(0, 600) : ''
+    const contacts = loadContacts()
+    const now = new Date().toISOString()
+
+    for (const item of rawList) {
+      if (!item || typeof item !== 'object') continue
+      const rec = item as Record<string, unknown>
+      const name = typeof rec.name === 'string' ? rec.name.trim() : ''
+      const email = typeof rec.email === 'string' ? rec.email.trim().toLowerCase() : ''
+      if (!name && !email) continue
+      const handle = toMentionHandle(name || email.split('@')[0])
+      const idx = contacts.findIndex(
+        (c) => (email && c.email && c.email.toLowerCase() === email) || c.handle.toLowerCase() === handle.toLowerCase(),
+      )
+      const next: LocalContact = {
+        handle: idx >= 0 ? contacts[idx].handle : handle,
+        name: name || (idx >= 0 ? contacts[idx].name : email),
+        email: email || (idx >= 0 ? contacts[idx].email : ''),
+        source: 'outlook',
+        lastSubject: subject || (idx >= 0 ? contacts[idx].lastSubject : ''),
+        lastDate: date,
+        lastSnippet: snippet || (idx >= 0 ? contacts[idx].lastSnippet : ''),
+        updatedAt: now,
+      }
+      if (idx >= 0) contacts[idx] = next
+      else contacts.unshift(next)
+    }
+    saveContacts(contacts)
+    sendJson(res, 200, { saved: true, count: contacts.length })
+  } catch (err: unknown) {
+    sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) })
+  }
+}
+
+interface MentionEntity {
+  handle: string
+  kind: 'plugin' | 'person' | 'peer' | 'open-doc' | 'peer-doc' | 'shared-file'
+  label: string
+  subtitle: string
+  category: string
+  pluginId?: string
+  email?: string
+  docId?: string
+  host?: string
+  attId?: string
+  driveId?: string
+  itemId?: string
+  relatedFiles?: string[]
+  lastSubject?: string
+  lastSnippet?: string
+}
+
+const KNOWN_PLUGIN_META: Record<string, { handle: string; label: string; subtitle: string }> = {
+  gmail: {
+    handle: 'Gmail',
+    label: 'Gmail',
+    subtitle: 'Leer correos, hilos, borradores o adjuntos desde tu plugin Gmail de Antigravity',
+  },
+  gdrive: {
+    handle: 'GoogleDrive',
+    label: 'Google Drive',
+    subtitle: 'Buscar y leer documentos, PDFs o carpetas de tu Google Drive',
+  },
+  gcalendar: {
+    handle: 'GoogleCalendar',
+    label: 'Google Calendar',
+    subtitle: 'Consultar agenda, reuniones, disponibilidad y asistentes',
+  },
+  github: {
+    handle: 'GitHub',
+    label: 'GitHub',
+    subtitle: 'Consultar repositorios, issues, pull requests o código en GitHub',
+  },
+  canva: {
+    handle: 'Canva',
+    label: 'Canva',
+    subtitle: 'Consultar diseños, plantillas o activos gráficos en Canva',
+  },
+  google_maps_platform: {
+    handle: 'GoogleMaps',
+    label: 'Google Maps',
+    subtitle: 'Consultar direcciones, lugares o rutas con Google Maps',
+  },
+}
+
+function getInstalledPluginMentions(): Array<{ pluginId: string; handle: string; label: string; subtitle: string }> {
+  const pluginsDir = join(homedir(), '.gemini', 'config', 'plugins')
+  const out: Array<{ pluginId: string; handle: string; label: string; subtitle: string }> = []
+  try {
+    if (!existsSync(pluginsDir)) return out
+    const entries = readdirSync(pluginsDir, { withFileTypes: true })
+    for (const ent of entries) {
+      if (!ent.isDirectory()) continue
+      const meta = KNOWN_PLUGIN_META[ent.name]
+      if (meta) {
+        out.push({ pluginId: ent.name, ...meta })
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return out
+}
+
+function buildMentionEntities(pool?: ConnectionPool): MentionEntity[] {
+  const entities: MentionEntity[] = []
+  const seenHandles = new Set<string>()
+  const pushUnique = (e: MentionEntity) => {
+    let h = toMentionHandle(e.handle)
+    const lower = h.toLowerCase()
+    if (seenHandles.has(lower)) {
+      let n = 2
+      while (seenHandles.has(`${lower}_${n}`)) n++
+      h = `${h}_${n}`
+    }
+    seenHandles.add(h.toLowerCase())
+    entities.push({ ...e, handle: `@${h}` })
+  }
+
+  // 0. Installed Antigravity Plugins (@Gmail, @GoogleDrive, @GoogleCalendar, @GitHub, @Canva...)
+  for (const pl of getInstalledPluginMentions()) {
+    pushUnique({
+      handle: pl.handle,
+      kind: 'plugin',
+      label: pl.label,
+      subtitle: pl.subtitle,
+      category: 'Plugin · Antigravity',
+      pluginId: pl.pluginId,
+    })
+  }
+
+  const collab = getCollabMentionData()
+
+  // 1. Paired P2P peer (person with their live open files + shared PDFs)
+  if (collab.peer.online && collab.peer.peerName) {
+    const relFiles = [
+      ...collab.peer.openFiles.map((f) => `${f.fileName} (${f.host} abierto)`),
+      ...collab.peer.attachments.map((a) => `${a.name} (adjunto en ${a.documentName})`),
+    ]
+    pushUnique({
+      handle: collab.peer.peerName,
+      kind: 'peer',
+      label: collab.peer.peerName,
+      subtitle:
+        relFiles.length > 0
+          ? `Par P2P · ${collab.peer.openFiles.length} abierto(s), ${collab.peer.attachments.length} adjunto(s)`
+          : 'Par P2P conectado',
+      category: 'Persona · P2P',
+      relatedFiles: relFiles,
+    })
+  }
+
+  // 2. Microsoft Graph "Shared with me" owners (people)
+  const ownersMap = new Map<string, { name: string; email: string; files: string[] }>()
+  for (const gi of collab.graphItems) {
+    if (!gi.ownerName && !gi.ownerEmail) continue
+    const key = (gi.ownerEmail || gi.ownerName).toLowerCase()
+    const prev = ownersMap.get(key) || { name: gi.ownerName || gi.ownerEmail, email: gi.ownerEmail || '', files: [] }
+    if (gi.name && !prev.files.includes(gi.name)) prev.files.push(gi.name)
+    ownersMap.set(key, prev)
+  }
+  for (const owner of ownersMap.values()) {
+    pushUnique({
+      handle: owner.name || owner.email.split('@')[0],
+      kind: 'person',
+      label: owner.name,
+      subtitle: `${owner.email ? `${owner.email} · ` : ''}${owner.files.length} archivo(s) en Shared with me`,
+      category: 'Persona · Outlook',
+      email: owner.email,
+      relatedFiles: owner.files,
+    })
+  }
+
+  // 3. Outlook contacts learned from active/recent emails
+  for (const c of loadContacts().slice(0, 40)) {
+    const dupEmail = c.email && entities.some((e) => e.email && e.email.toLowerCase() === c.email.toLowerCase())
+    if (dupEmail) {
+      const existing = entities.find((e) => e.email && e.email.toLowerCase() === c.email.toLowerCase())
+      if (existing && !existing.lastSubject && c.lastSubject) {
+        existing.lastSubject = c.lastSubject
+        existing.lastSnippet = c.lastSnippet
+      }
+      continue
+    }
+    pushUnique({
+      handle: c.handle,
+      kind: 'person',
+      label: c.name,
+      subtitle: [c.email, c.lastSubject ? `Correo: ${c.lastSubject}` : ''].filter(Boolean).join(' · ') || 'Contacto Outlook',
+      category: 'Persona · Outlook',
+      email: c.email,
+      lastSubject: c.lastSubject,
+      lastSnippet: c.lastSnippet,
+    })
+  }
+
+  // 4. Local open Office files (Word, Excel, PowerPoint, Outlook)
+  if (pool) {
+    for (const [id, conn] of pool.entries()) {
+      if (!conn.ready) continue
+      const rawName = conn.filePath || id
+      const shortName = rawName.startsWith('outlook:')
+        ? rawName.slice('outlook:'.length)
+        : rawName.split(/[\\/]/).pop() || rawName
+      pushUnique({
+        handle: shortName,
+        kind: 'open-doc',
+        label: shortName,
+        subtitle: `${conn.host || 'Office'} abierto en local`,
+        category: conn.host || 'Office',
+        docId: id,
+        host: conn.host || 'Office',
+      })
+    }
+  }
+
+  // 5. Remote peer open shared files
+  for (const pf of collab.peer.openFiles) {
+    pushUnique({
+      handle: `${pf.peerName}_${pf.fileName}`,
+      kind: 'peer-doc',
+      label: pf.fileName,
+      subtitle: `${pf.host} abierto en ${pf.peerName} (solo lectura)`,
+      category: `Remoto · ${pf.peerName}`,
+      docId: pf.id,
+      host: pf.host,
+    })
+  }
+
+  // 6. Outlook Shared with me files
+  for (const gi of collab.graphItems.filter((x) => !x.isFolder).slice(0, 30)) {
+    pushUnique({
+      handle: gi.name,
+      kind: 'shared-file',
+      label: gi.name,
+      subtitle: `Shared with me · ${gi.ownerName || gi.ownerEmail || 'OneDrive'}`,
+      category: 'Outlook · Shared',
+      driveId: gi.driveId,
+      itemId: gi.itemId,
+    })
+  }
+
+  return entities
+}
+
+function handleGetMentions(req: IncomingMessage, res: ServerResponse, pool?: ConnectionPool): void {
+  if (req.method !== 'GET') {
+    sendJson(res, 405, { error: 'Method not allowed' })
+    return
+  }
+  sendJson(res, 200, { mentions: buildMentionEntities(pool) })
 }
 
 function handleOpenFiles(req: IncomingMessage, res: ServerResponse, pool?: ConnectionPool): void {
@@ -653,17 +981,19 @@ function handleUsage(req: IncomingMessage, res: ServerResponse, rawUrl: string):
     })
 }
 
+const OFFICIAL_GITHUB_URL = 'https://github.com/enmanuelhdzzz/Gemini_for_Msft_local'
+const OFFICIAL_RELEASES_URL = 'https://github.com/enmanuelhdzzz/Gemini_for_Msft_local/releases'
+
 function buildUpdatePrompt(lastUpdatedIso: string): string {
   return (
-    'Ejecuta una actualización general y auto-optimización semanal del entorno local "Gemini for Msft" ' +
-    `(office-live-mcp + Antigravity CLI) en C:\\Tools\\office-live-mcp (última actualización registrada: ${lastUpdatedIso}), ` +
-    'manteniendo estrictamente 0 APIs externas y ejecución 100 % en 127.0.0.1:\n\n' +
-    '1. Actualizar Antigravity CLI (`agy update`) y comprobar con `agy models` todos los modelos, nombres, familias y niveles de esfuerzo disponibles en mi suscripción; actualizar `addin/agy-ui.js` si aparecieron nuevos modelos o formatos para que ninguno quede desactualizado.\n' +
-    '2. Comprobar actualizaciones en el repositorio `office-live-mcp` (`git fetch`) e integrar mejoras compatibles de herramientas MCP de Word, Excel y PowerPoint (formato, tipografía, interlineado, estilos, tablas, imágenes, fórmulas y nuevas capacidades), preservando mis personalizaciones (`Gemini for Msft`, `server/agy-chat.ts`, logo 4 colores, selector interactivo y mantenimiento semanal).\n' +
-    '3. Limpiar cachés y recursos antiguos para evitar acumulación: recortar `%USERPROFILE%\\.office-live-mcp\\daemon.log` si supera 2 MB, purgar adjuntos temporales con más de 14 días en `%USERPROFILE%\\.office-live-mcp\\attachments`, limpiar cachés antiguas de manifiestos WEF si Office está cerrado y verificar que no haya procesos `node`/`agy` huérfanos.\n' +
-    '4. Auditar seguridad y salud: puertos estrictos `127.0.0.1:8791` y `127.0.0.1:8792`, vigencia del certificado TLS (`certs\\localhost.pem`), `mcp_config.json` y permisos MCP en `~/.gemini/antigravity-cli/settings.json`.\n' +
-    '5. Recompilar con `esbuild`, sincronizar `%LOCALAPPDATA%\\office-live-mcp\\`, reiniciar el puente HTTPS limpio, verificar `/agy/models`, `/agy/usage` y `/agy/maintenance`, y actualizar `lastUpdatedAt` en `%USERPROFILE%\\.office-live-mcp\\maintenance.json` con la fecha actual.\n' +
-    '6. Entrégame un resumen conciso de novedades, modelos actualizados y caché/recursos liberados.'
+    'Ejecuta una revisión y actualización controlada de mi instalación local de "Gemini for Msft" en C:\\Tools\\office-live-mcp ' +
+    `(última revisión registrada: ${lastUpdatedIso}), manteniendo estrictamente 0 APIs externas y ejecución local en 127.0.0.1:\n\n` +
+    `1. Comprobar versión contra GitHub oficial (${OFFICIAL_GITHUB_URL} y ${OFFICIAL_RELEASES_URL}): compara primero si mi versión actual es igual a la publicada. Si ya está al día, no sobreescribas código; si existen novedades o modificaciones pendientes, identifícalas con detalle.\n` +
+    '2. Adquirir novedades SIN perder mis características ni mejoras privadas locales: antes de modificar nada, haz copia de seguridad y respeta íntegramente mis personalizaciones en C:\\Tools\\office-live-mcp y todos mis datos privados en `%USERPROFILE%\\.office-live-mcp\\` (`skills.json`, `instructions.json`, `chats.json`, `peer-config.json`, `ms-graph-token.json`, `contacts.json`, `attachments\\`, `daemon.env`) y `certs\\localhost.pem`.\n' +
+    '3. REGLA OBLIGATORIA ANTE CONFLICTOS: si alguna actualización de GitHub entra en conflicto con una modificación, skill o característica existente en mi instalación local, DETENTE antes de sobrescribir, PREGÚNTAME y EXPLÍCAME claramente la situación (qué archivo o función local choca con lo subido en GitHub y qué opciones tengo: conservar lo local, adoptar lo de GitHub o fusionar ambos).\n' +
+    '4. Actualizar Antigravity CLI (`agy update`) y comprobar con `agy models` todos los modelos, nombres, familias y esfuerzos disponibles en mi suscripción; actualizar `addin/agy-ui.js` si aparecieron nuevos modelos.\n' +
+    '5. Limpiar cachés antiguas y verificar seguridad local: recortar `%USERPROFILE%\\.office-live-mcp\\daemon.log` si supera 2 MB, confirmar puertos estrictos `127.0.0.1:8791` y `127.0.0.1:8792` (`:8793` cerrado salvo P2P activo), verificar vigencia del certificado TLS (`certs\\localhost.pem`), `mcp_config.json` y permisos scoped en `~/.gemini/antigravity-cli/settings.json`.\n' +
+    '6. Recompilar con `esbuild`, sincronizar `%LOCALAPPDATA%\\office-live-mcp\\`, reiniciar el puente HTTPS limpio, verificar endpoints y actualizar `lastUpdatedAt` en `%USERPROFILE%\\.office-live-mcp\\maintenance.json`.'
   )
 }
 
@@ -718,6 +1048,8 @@ function computeMaintenanceStatus() {
     stale,
     remainingMs,
     nextRecommendedAt: new Date(lastMs + WEEKLY_INTERVAL_MS).toISOString(),
+    repoUrl: OFFICIAL_GITHUB_URL,
+    releasesUrl: OFFICIAL_RELEASES_URL,
     updatePrompt: buildUpdatePrompt(rec.lastUpdatedAt),
   }
 }
@@ -848,7 +1180,7 @@ function handleStop(req: IncomingMessage, res: ServerResponse): void {
   sendJson(res, 200, { stopped })
 }
 
-async function handleChat(req: IncomingMessage, res: ServerResponse): Promise<void> {
+async function handleChat(req: IncomingMessage, res: ServerResponse, pool?: ConnectionPool): Promise<void> {
   if (req.method !== 'POST') {
     sendJson(res, 405, { error: 'Method not allowed' })
     return
@@ -868,9 +1200,19 @@ async function handleChat(req: IncomingMessage, res: ServerResponse): Promise<vo
     return
   }
 
-  const model = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : undefined
-  const conversationId =
+  const rawModel = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : undefined
+  if (rawModel && !isSafeModelId(rawModel)) {
+    sendJson(res, 400, { error: 'Nombre de modelo inválido' })
+    return
+  }
+  const model = rawModel
+  const rawConvId =
     typeof body.conversationId === 'string' && body.conversationId.trim() ? body.conversationId.trim() : undefined
+  if (rawConvId && !isSafeEntityId(rawConvId)) {
+    sendJson(res, 400, { error: 'ID de conversación inválido' })
+    return
+  }
+  const conversationId = rawConvId
   const host = typeof body.host === 'string' && body.host.trim() ? body.host.trim() : 'Office'
   const documentUrl = typeof body.documentUrl === 'string' && body.documentUrl.trim() ? body.documentUrl.trim() : ''
   const activeDocumentId =
@@ -940,7 +1282,9 @@ async function handleChat(req: IncomingMessage, res: ServerResponse): Promise<vo
   const hostControlRule =
     host === 'Excel'
       ? '1. Control integral de Excel y rigor en fórmulas: usa `office-live-mcp` (`inspect_workbook`, `read_range`, `write_range`, `format_range`, `add_chart`, `add_conditional_format`, `set_data_validation`, `sort_range`, `autofit_range`, `calculate_workbook`, `execute_exceljs`). Usa SIEMPRE fórmulas dinámicas reales (nunca pegues totales calculados como texto), preserva dependencias de fórmulas al cambiar supuestos, aplica formato financiero limpio (entradas azul `#0000FF`, fórmulas negro `#000000`, enlaces entre hojas verde `#008000`) cuando crees/formatees modelos y verifica que no queden errores `#REF!`/`#DIV/0!`/`#VALUE!`/`#NAME?`.\n'
-      : '1. Control integral y preservación de plantilla: usa `office-live-mcp` (`format_paragraph`, `insert_table`, `insert_image`, `read_comments`, `read_tracked_changes`, `execute_wordjs`/`execute_exceljs`) respetando estilos de encabezado, tipografía, numeración y anchos de tabla existentes salvo que se pida cambiarlos.\n'
+      : host === 'Outlook'
+        ? '1. Control integral de Outlook y flujos cruzados M365: usa `read_email`, `draft_email_reply`, `list_emails` y `execute_outlookjs` junto con las herramientas de Word (`list_documents`), Excel (`list_workbooks`) y PowerPoint (`list_presentations`) para leer el correo/hilo o reunión activa, cruzar datos con documentos abiertos y redactar o insertar respuestas fundamentadas.\n'
+        : '1. Control integral y preservación de plantilla: usa `office-live-mcp` (`format_paragraph`, `insert_table`, `insert_image`, `read_comments`, `read_tracked_changes`, `read_email`, `execute_wordjs`/`execute_exceljs`) respetando estilos de encabezado, tipografía, numeración y anchos de tabla existentes salvo que se pida cambiarlos.\n'
 
   const citeRule =
     host === 'Excel'
@@ -993,10 +1337,78 @@ async function handleChat(req: IncomingMessage, res: ServerResponse): Promise<vo
       `${listLines.join('\n')}${multiNote}\n\n`
   }
 
-  const prompt = (conversationId ? '' : systemContext) + attachmentsBlock + selectionBlock + skillsBlock + message
+  // Resolve @mentions (people, P2P peers, open docs, shared files) into grounded data
+  let mentionsBlock = ''
+  const mentionedHandles = new Set<string>()
+  const mentionRe = /(?:^|[\s([{"'])(@[a-zA-Z0-9._-]{2,40})(?=$|[\s.,;:!?)\]}"'])/g
+  let mm: RegExpExecArray | null
+  while ((mm = mentionRe.exec(message)) !== null) {
+    mentionedHandles.add(mm[1].toLowerCase())
+  }
+  if (mentionedHandles.size > 0) {
+    const catalog = buildMentionEntities(pool)
+    const matchedEntities = catalog.filter((e) => mentionedHandles.has(e.handle.toLowerCase()))
+    if (matchedEntities.length > 0) {
+      const mLines: string[] = []
+      const collabData = getCollabMentionData()
+      for (const ent of matchedEntities) {
+        if (ent.kind === 'plugin') {
+          mLines.push(
+            `- ${ent.handle} (Plugin oficial de Google Antigravity: \`${ent.pluginId}\` — ${ent.label}): el usuario solicita explícitamente consultar o extraer datos mediante el plugin/skill \`${ent.pluginId}\` conectado en su Antigravity y aplicarlos al documento abierto.`,
+          )
+        } else if (ent.kind === 'peer') {
+          mLines.push(`- ${ent.handle} (Persona / Par P2P: ${ent.label}):`)
+          if (collabData.peer.openFiles.length > 0) {
+            for (const pf of collabData.peer.openFiles.slice(0, 4)) {
+              try {
+                const snap = await fetchPeerOpenFileSnapshot(pf.id, 'peer-live')
+                mLines.push(`  * Archivo abierto en vivo en ${ent.label}: "${pf.fileName}" (${pf.host}) -> instantánea lista para leer con read_file: ${snap.path}`)
+              } catch {
+                mLines.push(`  * Archivo abierto en ${ent.label}: "${pf.fileName}" (${pf.host})`)
+              }
+            }
+          }
+          if (collabData.peer.attachments.length > 0) {
+            mLines.push(
+              `  * Adjuntos compartidos de ${ent.label}: ${collabData.peer.attachments.map((a) => `${a.name} (en ${a.documentName})`).join(', ')}`,
+            )
+          }
+        } else if (ent.kind === 'peer-doc' && ent.docId) {
+          try {
+            const snap = await fetchPeerOpenFileSnapshot(ent.docId, 'peer-live')
+            mLines.push(`- ${ent.handle} (${ent.label}, ${ent.subtitle}) -> instantánea lista para read_file: ${snap.path}`)
+          } catch {
+            mLines.push(`- ${ent.handle} (${ent.label}, ${ent.subtitle})`)
+          }
+        } else if (ent.kind === 'person') {
+          const bits = [`- ${ent.handle} (Individuo: ${ent.label}${ent.email ? ` <${ent.email}>` : ''}):`]
+          if (ent.relatedFiles && ent.relatedFiles.length > 0) {
+            bits.push(`  * Archivos compartidos (Outlook/OneDrive): ${ent.relatedFiles.join(', ')}`)
+          }
+          if (ent.lastSubject) {
+            bits.push(`  * Último correo registrado: "${ent.lastSubject}"`)
+          }
+          if (ent.lastSnippet) {
+            bits.push(`  * Extracto reciente: """${ent.lastSnippet.slice(0, 350)}"""`)
+          }
+          mLines.push(bits.join('\n'))
+        } else if (ent.kind === 'open-doc') {
+          mLines.push(`- ${ent.handle} (Documento abierto en ${ent.host}: id="${ent.docId}") — léelo con la herramienta MCP de ${ent.host}.`)
+        } else {
+          mLines.push(`- ${ent.handle} (${ent.label} · ${ent.subtitle})`)
+        }
+      }
+      if (mLines.length > 0) {
+        mentionsBlock =
+          `[MENCIONES @ ACTIVAS (datos en vivo de las personas/documentos etiquetados)]:\n${mLines.join('\n')}\n\n`
+      }
+    }
+  }
+
+  const prompt = (conversationId ? '' : systemContext) + attachmentsBlock + selectionBlock + mentionsBlock + skillsBlock + message
 
   const args = ['-p', prompt, '--output-format', 'stream-json']
-  if (attachments.length > 0) {
+  if (attachments.length > 0 || mentionsBlock.includes('read_file')) {
     mkdirSync(ATTACHMENTS_DIR, { recursive: true })
     args.push('--add-dir', ATTACHMENTS_DIR)
   }
@@ -1169,6 +1581,14 @@ export function handleAgyChat(
     handleOpenFiles(req, res, pool)
     return true
   }
+  if (sub === '/mentions') {
+    handleGetMentions(req, res, pool)
+    return true
+  }
+  if (sub === '/contacts/register') {
+    void handleRegisterContacts(req, res)
+    return true
+  }
   if (sub.startsWith('/collab/')) {
     void handleCollabApi(req, res, sub, rawUrl)
     return true
@@ -1254,7 +1674,7 @@ export function handleAgyChat(
     return true
   }
   if (sub === '/chat') {
-    void handleChat(req, res)
+    void handleChat(req, res, pool)
     return true
   }
   if (sub === '/stop') {

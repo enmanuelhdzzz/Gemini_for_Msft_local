@@ -144,11 +144,93 @@ const incomingNotifications: PeerNotification[] = []
 let cachedGraphItems: { items: GraphSharedItem[]; fetchedAt: number } | null = null
 let pendingDeviceCode: PendingDeviceCode | null = null
 
+interface ActivePairInvite {
+  pairId: string
+  code2fa: string
+  expiresAt: number
+  attempts: number
+  maxAttempts: number
+  inviteCode: string
+  myUrl: string
+  myName: string
+}
+
+let activeInvite: ActivePairInvite | null = null
+
+const PEER_AUTH_WINDOW_MS = 5 * 60 * 1000
+const PEER_AUTH_MAX_FAILS = 15
+const peerAuthFailures = new Map<string, { count: number; resetAt: number }>()
+
+function checkPeerRateLimit(ip: string): boolean {
+  const now = Date.now()
+  const entry = peerAuthFailures.get(ip)
+  if (!entry || now > entry.resetAt) return true
+  return entry.count < PEER_AUTH_MAX_FAILS
+}
+
+function recordPeerAuthFailure(ip: string): void {
+  const now = Date.now()
+  const entry = peerAuthFailures.get(ip)
+  if (!entry || now > entry.resetAt) {
+    peerAuthFailures.set(ip, { count: 1, resetAt: now + PEER_AUTH_WINDOW_MS })
+  } else {
+    entry.count++
+  }
+  if (peerAuthFailures.size > 200) {
+    for (const [k, v] of peerAuthFailures.entries()) {
+      if (now > v.resetAt) peerAuthFailures.delete(k)
+    }
+  }
+}
+
+function validatePeerUrl(rawUrl: string): URL {
+  let parsed: URL
+  try {
+    parsed = new URL(rawUrl)
+  } catch {
+    throw new Error('URL del par inválida')
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw new Error('Solo se permiten URLs https:// o http://')
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error('La URL del par no puede incluir credenciales embebidas')
+  }
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '')
+  if (
+    !host ||
+    host === '0.0.0.0' ||
+    host === '::' ||
+    host === '169.254.169.254' ||
+    host === '169.254.170.2' ||
+    host.startsWith('169.254.') ||
+    host === 'metadata.google.internal' ||
+    host === 'metadata.goog' ||
+    host.startsWith('fd00:ec2:')
+  ) {
+    throw new Error('Dirección de destino bloqueada por política de seguridad (SSRF)')
+  }
+  return parsed
+}
+
+function validateHttpsRedirectUrl(rawUrl: string): URL {
+  const parsed = validatePeerUrl(rawUrl)
+  if (parsed.protocol !== 'https:') {
+    throw new Error('Redirección insegura bloqueada (se requiere HTTPS)')
+  }
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '')
+  if (host === 'localhost' || host === '127.0.0.1' || host === '::1') {
+    throw new Error('Redirección hacia localhost bloqueada')
+  }
+  return parsed
+}
+
 function sendJson(res: ServerResponse, status: number, payload: unknown): void {
   if (res.headersSent || res.writableEnded || res.socket?.destroyed) return
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
   })
   res.end(JSON.stringify(payload))
 }
@@ -267,19 +349,63 @@ function saveSharedAttachments(items: SharedAttachmentEntry[]): void {
 }
 
 function getLocalNetworkAddresses(port: number): string[] {
-  const urls: string[] = []
+  const tailscale: string[] = []
+  const lan: string[] = []
   try {
     for (const ifaces of Object.values(networkInterfaces())) {
       for (const iface of ifaces ?? []) {
         if (iface.family === 'IPv4' && !iface.internal) {
-          urls.push(`https://${iface.address}:${port}`)
+          const url = `https://${iface.address}:${port}`
+          if (/^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(iface.address)) {
+            tailscale.push(url)
+          } else {
+            lan.push(url)
+          }
         }
       }
     }
   } catch {
     // ignore
   }
-  return urls
+  return [...tailscale, ...lan]
+}
+
+function getPreferredPeerUrl(port: number): string {
+  const all = getLocalNetworkAddresses(port)
+  return all[0] || `https://127.0.0.1:${port}`
+}
+
+function generate6DigitCode(): string {
+  const num = randomBytes(4).readUInt32BE(0) % 1_000_000
+  const padded = String(num).padStart(6, '0')
+  return `${padded.slice(0, 3)}-${padded.slice(3)}`
+}
+
+function normalize2fa(raw: string): string {
+  return String(raw || '').replace(/[^0-9]/g, '')
+}
+
+function encodeInviteToken(payload: { v: number; pairId: string; name: string; url: string }): string {
+  const b64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url')
+  return `GMSFT1-${b64}`
+}
+
+function decodeInviteToken(raw: string): { v: number; pairId: string; name: string; url: string } {
+  const clean = String(raw || '').trim()
+  const prefix = 'GMSFT1-'
+  const idx = clean.indexOf(prefix)
+  if (idx === -1) throw new Error('Código de invitación inválido (debe empezar por GMSFT1-).')
+  const tokenPart = clean.slice(idx + prefix.length).split(/\s+/)[0]
+  const parsed = JSON.parse(Buffer.from(tokenPart, 'base64url').toString('utf8')) as Record<string, unknown>
+  if (!parsed || typeof parsed.pairId !== 'string' || typeof parsed.url !== 'string') {
+    throw new Error('Código de invitación incompleto o dañado.')
+  }
+  return {
+    v: Number(parsed.v || 1),
+    pairId: parsed.pairId,
+    name: typeof parsed.name === 'string' ? parsed.name : 'Par',
+    url: parsed.url,
+  }
 }
 
 /**
@@ -337,13 +463,9 @@ function peerRequest(
   return new Promise((resolvePromise, reject) => {
     let parsed: URL
     try {
-      parsed = new URL(targetUrl)
-    } catch {
-      reject(new Error('URL del par inválida'))
-      return
-    }
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-      reject(new Error('Solo se permiten URLs https:// o http://'))
+      parsed = validatePeerUrl(targetUrl)
+    } catch (err: unknown) {
+      reject(err instanceof Error ? err : new Error('URL del par inválida'))
       return
     }
     const isHttps = parsed.protocol === 'https:'
@@ -471,13 +593,90 @@ async function handlePeerIncomingRequest(req: IncomingMessage, res: ServerRespon
     sendJson(res, 503, { error: 'Peer mode disabled' })
     return
   }
-  if (!verifyPeerKey(req, cfg.pairingKey)) {
-    sendJson(res, 403, { error: 'Invalid or missing X-Peer-Key' })
-    return
-  }
 
   const rawUrl = req.url || '/'
   const [pathOnly] = rawUrl.split('?')
+
+  // One-click 2FA handshake endpoint (authenticated by pairId + expiring 6-digit 2FA code, max 5 attempts)
+  if (pathOnly === '/peer/handshake' && req.method === 'POST') {
+    if (!activeInvite || Date.now() > activeInvite.expiresAt) {
+      activeInvite = null
+      sendJson(res, 410, { error: 'La invitación ha caducado. Genera un nuevo código 2FA.' })
+      return
+    }
+    if (activeInvite.attempts >= activeInvite.maxAttempts) {
+      activeInvite = null
+      sendJson(res, 429, { error: 'Demasiados intentos incorrectos. Invitación bloqueada.' })
+      return
+    }
+    try {
+      const body = await readJsonBody(req)
+      const pairId = typeof body.pairId === 'string' ? body.pairId.trim() : ''
+      const provided2fa = normalize2fa(typeof body.code2fa === 'string' ? body.code2fa : '')
+      const expected2fa = normalize2fa(activeInvite.code2fa)
+      activeInvite.attempts++
+
+      const pairOk =
+        pairId.length > 0 &&
+        pairId.length === activeInvite.pairId.length &&
+        timingSafeEqual(Buffer.from(pairId), Buffer.from(activeInvite.pairId))
+      const codeOk =
+        provided2fa.length === 6 &&
+        expected2fa.length === 6 &&
+        timingSafeEqual(Buffer.from(provided2fa), Buffer.from(expected2fa))
+
+      if (!pairOk || !codeOk) {
+        const left = Math.max(0, activeInvite.maxAttempts - activeInvite.attempts)
+        sendJson(res, 403, { error: `Código 2FA incorrecto (quedan ${left} intentos).` })
+        return
+      }
+
+      // Consume one-time invite immediately and complete bidirectional pairing!
+      const peerUrl = typeof body.peerUrl === 'string' ? body.peerUrl.trim() : ''
+      const peerName = typeof body.peerName === 'string' && body.peerName.trim() ? body.peerName.trim() : 'Par'
+      activeInvite = null
+
+      if (!cfg.pairingKey) {
+        cfg.pairingKey = randomBytes(24).toString('hex')
+      }
+      if (peerUrl) {
+        try {
+          validatePeerUrl(peerUrl)
+          cfg.peerUrl = peerUrl
+        } catch {
+          // ignore unsafe/invalid peerUrl reported by remote peer
+        }
+      }
+      savePeerConfig(cfg)
+      if (cfg.peerUrl) {
+        setTimeout(() => {
+          void pollRemotePeerState()
+        }, 800)
+      }
+      sendJson(res, 200, {
+        ok: true,
+        pairingKey: cfg.pairingKey,
+        peerName: cfg.displayName || 'Par',
+        acceptedPeer: peerName,
+      })
+    } catch (err: unknown) {
+      sendJson(res, 400, { error: err instanceof Error ? err.message : String(err) })
+    }
+    return
+  }
+
+  const clientIp = req.socket?.remoteAddress || 'unknown'
+  if (!checkPeerRateLimit(clientIp)) {
+    sendJson(res, 429, { error: 'Too many invalid X-Peer-Key attempts. Try again later.' })
+    return
+  }
+
+  if (!verifyPeerKey(req, cfg.pairingKey)) {
+    recordPeerAuthFailure(clientIp)
+    sendJson(res, 403, { error: 'Invalid or missing X-Peer-Key' })
+    return
+  }
+  peerAuthFailures.delete(clientIp)
 
   if (pathOnly === '/peer/ping' && req.method === 'GET') {
     sendJson(res, 200, {
@@ -564,6 +763,7 @@ async function handlePeerIncomingRequest(req: IncomingMessage, res: ServerRespon
       'Content-Length': String(buf.length),
       'X-File-Name': encodeURIComponent(entry.name),
       'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
     })
     res.end(buf)
     return
@@ -932,6 +1132,26 @@ export function getPeerOpenFilesSummary(): PeerOpenFile[] {
   return peerStatusCache.online ? peerStatusCache.openFiles : []
 }
 
+export function getCollabMentionData(): {
+  peer: {
+    online: boolean
+    peerName: string
+    openFiles: PeerOpenFile[]
+    attachments: SharedAttachmentEntry[]
+  }
+  graphItems: GraphSharedItem[]
+} {
+  return {
+    peer: {
+      online: peerStatusCache.online,
+      peerName: peerStatusCache.peerName,
+      openFiles: peerStatusCache.online ? peerStatusCache.openFiles : [],
+      attachments: peerStatusCache.online ? peerStatusCache.attachments : [],
+    },
+    graphItems: cachedGraphItems ? cachedGraphItems.items : [],
+  }
+}
+
 // ===========================================================================
 // OPTION B: Microsoft Graph OAuth Device Code Flow ("Shared with me")
 // ===========================================================================
@@ -1005,8 +1225,13 @@ async function httpsGetWithBearer(url: string, bearer: string, maxRedirects = 4)
         const code = r.statusCode || 0
         if ((code === 301 || code === 302 || code === 307) && r.headers.location && maxRedirects > 0) {
           r.resume()
-          // Pre-authenticated Graph download URLs must NOT receive the Bearer header on redirect
-          httpsGetWithBearer(r.headers.location, '', maxRedirects - 1).then(resolvePromise, reject)
+          try {
+            const safeNext = validateHttpsRedirectUrl(r.headers.location)
+            // Pre-authenticated Graph download URLs must NOT receive the Bearer header on redirect
+            httpsGetWithBearer(safeNext.toString(), '', maxRedirects - 1).then(resolvePromise, reject)
+          } catch (redirErr: unknown) {
+            reject(redirErr instanceof Error ? redirErr : new Error('Redirección insegura bloqueada'))
+          }
           return
         }
         const chunks: Buffer[] = []
@@ -1239,6 +1464,16 @@ export async function handleCollabApi(
       config: cfg,
       listenerRunning: Boolean(peerServer),
       localUrls: getLocalNetworkAddresses(cfg.peerPort),
+      activeInvite:
+        activeInvite && Date.now() < activeInvite.expiresAt
+          ? {
+              pairId: activeInvite.pairId,
+              code2fa: activeInvite.code2fa,
+              expiresAt: new Date(activeInvite.expiresAt).toISOString(),
+              inviteCode: activeInvite.inviteCode,
+              myUrl: activeInvite.myUrl,
+            }
+          : null,
       localFiles,
       peer: peerStatusCache,
       notifications: incomingNotifications.filter((n) => !n.dismissed).slice(0, 15),
@@ -1264,6 +1499,8 @@ export async function handleCollabApi(
     try {
       const body = await readJsonBody(req)
       const prev = loadPeerConfig()
+      const rawPeerUrl = typeof body.peerUrl === 'string' ? body.peerUrl.trim().slice(0, 200) : prev.peerUrl
+      if (rawPeerUrl) validatePeerUrl(rawPeerUrl)
       const next: PeerConfig = {
         ...prev,
         enabled: typeof body.enabled === 'boolean' ? body.enabled : prev.enabled,
@@ -1272,7 +1509,7 @@ export async function handleCollabApi(
             ? body.displayName.trim().slice(0, 40)
             : prev.displayName,
         pairingKey: typeof body.pairingKey === 'string' ? body.pairingKey.trim().slice(0, 128) : prev.pairingKey,
-        peerUrl: typeof body.peerUrl === 'string' ? body.peerUrl.trim().slice(0, 200) : prev.peerUrl,
+        peerUrl: rawPeerUrl,
         peerPort:
           typeof body.peerPort === 'number' && body.peerPort >= 1024 && body.peerPort <= 65535
             ? body.peerPort
@@ -1322,6 +1559,128 @@ export async function handleCollabApi(
     savePeerConfig(cfg)
     syncPeerListener()
     sendJson(res, 200, { pairingKey: cfg.pairingKey })
+    return true
+  }
+
+  if (subPath === '/collab/invite/create' && req.method === 'POST') {
+    try {
+      const body = await readJsonBody(req)
+      const cfg = loadPeerConfig()
+      if (typeof body.displayName === 'string' && body.displayName.trim()) {
+        cfg.displayName = body.displayName.trim().slice(0, 40)
+      }
+      if (!cfg.pairingKey) {
+        cfg.pairingKey = randomBytes(24).toString('hex')
+      }
+      cfg.enabled = true
+      savePeerConfig(cfg)
+      syncPeerListener()
+
+      const customUrl = typeof body.customUrl === 'string' && body.customUrl.trim() ? body.customUrl.trim() : ''
+      if (customUrl) validatePeerUrl(customUrl)
+      const myUrl = customUrl || getPreferredPeerUrl(cfg.peerPort)
+      const pairId = randomBytes(8).toString('hex')
+      const code2fa = generate6DigitCode()
+      const inviteCode = encodeInviteToken({
+        v: 1,
+        pairId,
+        name: cfg.displayName || 'Mi equipo',
+        url: myUrl,
+      })
+      const expiresAt = Date.now() + 15 * 60 * 1000
+      activeInvite = {
+        pairId,
+        code2fa,
+        expiresAt,
+        attempts: 0,
+        maxAttempts: 5,
+        inviteCode,
+        myUrl,
+        myName: cfg.displayName || 'Mi equipo',
+      }
+
+      const peerEmail = typeof body.peerEmail === 'string' ? body.peerEmail.trim() : ''
+      const mailSubject = `Invitación Gemini for Msft P2P — ${cfg.displayName}`
+      const mailBody =
+        `Hola,\n\n` +
+        `Te invito a vincular tu Gemini for Msft en modo colaborativo cifrado (solo lectura).\n\n` +
+        `1. Abre Gemini for Msft en Word/Excel/Outlook -> icono de Colaboración (arriba a la derecha).\n` +
+        `2. En "Tengo una invitación + 2FA", pega este código de invitación:\n\n` +
+        `${inviteCode}\n\n` +
+        `3. Introduce el código 2FA de 6 dígitos que te paso aparte (válido 15 min) y pulsa "Vincular en 1 clic".\n`
+      const mailtoUrl = `mailto:${encodeURIComponent(peerEmail)}?subject=${encodeURIComponent(mailSubject)}&body=${encodeURIComponent(mailBody)}`
+
+      sendJson(res, 200, {
+        ok: true,
+        pairId,
+        code2fa,
+        expiresAt: new Date(expiresAt).toISOString(),
+        inviteCode,
+        myUrl,
+        mailtoUrl,
+      })
+    } catch (err: unknown) {
+      sendJson(res, 500, { error: err instanceof Error ? err.message : String(err) })
+    }
+    return true
+  }
+
+  if (subPath === '/collab/invite/accept' && req.method === 'POST') {
+    try {
+      const body = await readJsonBody(req)
+      const inviteRaw = typeof body.inviteCode === 'string' ? body.inviteCode : ''
+      const code2fa = typeof body.code2fa === 'string' ? body.code2fa : ''
+      const displayName = typeof body.displayName === 'string' && body.displayName.trim() ? body.displayName.trim().slice(0, 40) : ''
+
+      const parsed = decodeInviteToken(inviteRaw)
+      if (normalize2fa(code2fa).length !== 6) {
+        sendJson(res, 400, { error: 'Introduce el código 2FA de 6 dígitos.' })
+        return true
+      }
+
+      const cfg = loadPeerConfig()
+      if (displayName) cfg.displayName = displayName
+      const myUrl = getPreferredPeerUrl(cfg.peerPort)
+
+      const targetBase = parsed.url.replace(/\/+$/, '')
+      const resHs = await peerRequest(`${targetBase}/peer/handshake`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pairId: parsed.pairId,
+          code2fa,
+          peerName: cfg.displayName || 'Mi equipo',
+          peerUrl: myUrl,
+        }),
+        timeoutMs: 12_000,
+      })
+      const hsJson = JSON.parse(resHs.body.toString('utf8')) as {
+        ok?: boolean
+        pairingKey?: string
+        peerName?: string
+        error?: string
+      }
+      if (resHs.status !== 200 || !hsJson.ok || !hsJson.pairingKey) {
+        sendJson(res, resHs.status || 400, { error: hsJson.error || `Error en handshake (HTTP ${resHs.status})` })
+        return true
+      }
+
+      cfg.enabled = true
+      cfg.pairingKey = hsJson.pairingKey
+      cfg.peerUrl = parsed.url
+      savePeerConfig(cfg)
+      syncPeerListener()
+      await pollRemotePeerState()
+
+      sendJson(res, 200, {
+        linked: true,
+        peerName: hsJson.peerName || parsed.name,
+        peerUrl: parsed.url,
+        peer: peerStatusCache,
+      })
+    } catch (err: unknown) {
+      sendJson(res, 400, { error: err instanceof Error ? err.message : String(err) })
+    }
     return true
   }
 

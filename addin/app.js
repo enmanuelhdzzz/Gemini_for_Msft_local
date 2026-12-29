@@ -71,7 +71,19 @@ function connect() {
     }
     var detected = detectHost()
     var hostName = detected ? detected.name : null
+    if (hostName === 'Outlook' && !documentUrl) {
+      try {
+        var mItem = Office.context.mailbox && Office.context.mailbox.item
+        var subj = mItem && typeof mItem.subject === 'string' ? mItem.subject.trim() : ''
+        documentUrl = 'outlook:' + (subj || (mItem && mItem.itemId ? mItem.itemId.slice(0, 24) : 'active-mail'))
+      } catch (_e) {
+        documentUrl = 'outlook:active-mail'
+      }
+    }
     socket.send(JSON.stringify({ type: 'ready', documentUrl: documentUrl, host: hostName }))
+    if (hostName === 'Outlook') {
+      syncOutlookContactsAndEnvelope()
+    }
 
     // Enable auto-start on document open (shared runtime)
     try {
@@ -200,15 +212,243 @@ function handleCommand(message) {
   }
 }
 
-/* Host detection — the same taskpane is sideloaded into PowerPoint, Word and
-   Excel. Each host injects its own Office.js global (PowerPoint/Word/Excel). */
+/* Host detection — the same taskpane is sideloaded into PowerPoint, Word,
+   Excel, and Outlook (Office.context.mailbox). */
 var HOST_GLOBALS = ['PowerPoint', 'Word', 'Excel']
+
+function promisifyOfficeAsync(fn) {
+  var extraArgs = Array.prototype.slice.call(arguments, 1)
+  return new Promise((resolve, reject) => {
+    try {
+      fn.apply(
+        null,
+        extraArgs.concat([
+          (res) => {
+            var ok =
+              res &&
+              (res.status === 'succeeded' ||
+                (typeof Office !== 'undefined' &&
+                  Office.AsyncResultStatus &&
+                  res.status === Office.AsyncResultStatus.Succeeded))
+            if (ok) resolve(res.value)
+            else reject(new Error((res && res.error && res.error.message) || 'Office async error'))
+          },
+        ]),
+      )
+    } catch (err) {
+      reject(err)
+    }
+  })
+}
+
+function formatOutlookRecipient(r) {
+  if (!r) return null
+  if (typeof r === 'string') {
+    var trimmed = r.trim()
+    var m = trimmed.match(/^(.*?)\s*<([^>]+)>$/)
+    if (m) return { name: m[1].replace(/["']/g, '').trim(), email: m[2].trim() }
+    return { name: trimmed.split('@')[0] || trimmed, email: trimmed }
+  }
+  var name = String(r.displayName || r.name || '').trim()
+  var email = String(r.emailAddress || r.address || '').trim()
+  if (!name && !email) return null
+  return { name: name || email.split('@')[0] || email, email: email }
+}
+
+function segmentOutlookThread(rawBody) {
+  if (!rawBody || typeof rawBody !== 'string') return ''
+  var re = /(?:-{3,}\s*(?:Original Message|Forwarded message|Mensaje original)\s*-{3,}|_{8,}|(?:\r?\n|^)(?:From|De):\s+[^\n]+\r?\n(?:Sent|Date|Enviado el):\s+[^\n]+|(?:\r?\n|^)(?:On|El)\s+[^\n]+?(?:wrote|escribió):?)/gi
+  var delims = []
+  var m
+  while ((m = re.exec(rawBody)) !== null) {
+    delims.push({ index: m.index, length: m[0].length, header: m[0].trim() })
+  }
+  if (!delims.length) return rawBody.trim()
+  var turns = []
+  var first = rawBody.slice(0, delims[0].index).trim()
+  if (first) turns.push({ header: 'Mensaje más reciente', content: first })
+  for (var i = 0; i < delims.length; i++) {
+    var start = delims[i].index + delims[i].length
+    var end = i + 1 < delims.length ? delims[i + 1].index : rawBody.length
+    var chunk = rawBody.slice(start, end).replace(/^>+\s?/gm, '').trim()
+    if (chunk) {
+      turns.push({ header: delims[i].header.replace(/[\r\n]+/g, ' | ').slice(0, 120), content: chunk })
+    }
+  }
+  return turns.map((t, idx) => '--- [Mensaje ' + (idx + 1) + '/' + turns.length + ' · ' + t.header + '] ---\n' + t.content).join('\n\n')
+}
+
+var OutlookHostBridge = {
+  isComposeMode: () => {
+    var item = typeof Office !== 'undefined' && Office.context && Office.context.mailbox && Office.context.mailbox.item
+    return Boolean(item && item.body && typeof item.body.setSelectedDataAsync === 'function')
+  },
+  readMailContext: async () => {
+    var mailbox = typeof Office !== 'undefined' && Office.context && Office.context.mailbox
+    var item = mailbox && mailbox.item
+    if (!item) throw new Error('No hay ningún correo o cita abierta en Outlook.')
+    var isCompose = OutlookHostBridge.isComposeMode()
+    var isAppt = Boolean(item.itemType === 'appointment' || (item.organizer && item.start))
+
+    var subject = '(Sin asunto)'
+    if (typeof item.subject === 'string') subject = item.subject || subject
+    else if (item.subject && typeof item.subject.getAsync === 'function') {
+      subject = (await promisifyOfficeAsync(item.subject.getAsync.bind(item.subject)).catch(() => '')) || subject
+    }
+
+    var readRecipList = async (src) => {
+      if (!src) return []
+      if (Array.isArray(src)) return src.map(formatOutlookRecipient).filter(Boolean)
+      if (typeof src.getAsync === 'function') {
+        var val = await promisifyOfficeAsync(src.getAsync.bind(src)).catch(() => [])
+        if (Array.isArray(val)) return val.map(formatOutlookRecipient).filter(Boolean)
+        var one = formatOutlookRecipient(val)
+        return one ? [one] : []
+      }
+      var single = formatOutlookRecipient(src)
+      return single ? [single] : []
+    }
+
+    var fromList = await readRecipList(item.from || item.organizer)
+    var toList = await readRecipList(item.requiredAttendees || item.to)
+    var ccList = await readRecipList(item.optionalAttendees || item.cc)
+    if (isCompose && !fromList.length && mailbox.userProfile) {
+      var up = formatOutlookRecipient(mailbox.userProfile)
+      if (up) fromList.push(up)
+    }
+
+    var bodyText = ''
+    if (item.body && typeof item.body.getAsync === 'function') {
+      var tc = (Office.CoercionType && Office.CoercionType.Text) || 'text'
+      bodyText = (await promisifyOfficeAsync(item.body.getAsync.bind(item.body), tc).catch(() => '')) || ''
+    }
+
+    var atts = []
+    if (Array.isArray(item.attachments)) {
+      atts = item.attachments.map((a) => ({ name: a.name, size: a.size || 0, isInline: Boolean(a.isInline) }))
+    }
+
+    var participants = []
+    var seenEmails = {}
+    fromList.concat(toList, ccList).forEach((p) => {
+      var key = (p.email || p.name || '').toLowerCase()
+      if (!key || seenEmails[key]) return
+      seenEmails[key] = true
+      participants.push(p)
+    })
+
+    var fmtDate = async (d) => {
+      if (!d) return ''
+      if (d instanceof Date) return d.toISOString()
+      if (typeof d.getAsync === 'function') {
+        var v = await promisifyOfficeAsync(d.getAsync.bind(d)).catch(() => null)
+        return v instanceof Date ? v.toISOString() : String(v || '')
+      }
+      return String(d)
+    }
+
+    return {
+      host: 'Outlook',
+      mode: isCompose ? 'compose' : 'read',
+      itemType: isAppt ? 'appointment' : 'message',
+      subject: subject,
+      from: fromList[0] || null,
+      to: toList,
+      cc: ccList,
+      participants: participants,
+      date: item.dateTimeCreated ? new Date(item.dateTimeCreated).toISOString() : '',
+      start: isAppt ? await fmtDate(item.start) : '',
+      end: isAppt ? await fmtDate(item.end) : '',
+      attachments: atts,
+      conversationId: item.conversationId || '',
+      body: segmentOutlookThread(bodyText).slice(0, 14000),
+    }
+  },
+  setSubject: async (subject) => {
+    var item = Office.context.mailbox && Office.context.mailbox.item
+    if (!item || !item.subject || typeof item.subject.setAsync !== 'function') return false
+    await promisifyOfficeAsync(item.subject.setAsync.bind(item.subject), String(subject || ''))
+    return true
+  },
+  insertContent: async (bodyHtml, mode) => {
+    var item = Office.context.mailbox && Office.context.mailbox.item
+    if (!item) throw new Error('No hay correo activo en Outlook.')
+    var html = /<[a-z][\s\S]*>/i.test(bodyHtml)
+      ? bodyHtml
+      : '<p>' + String(bodyHtml).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n\n+/g, '</p><p>').replace(/\n/g, '<br>') + '</p>'
+    var wrapped =
+      '<div style="font-family:Segoe UI,Calibri,Arial,sans-serif;font-size:11pt;line-height:1.5;">' + html + '</div>'
+    var hc = (Office.CoercionType && Office.CoercionType.Html) || 'html'
+
+    if (OutlookHostBridge.isComposeMode()) {
+      if (mode === 'prepend' && item.body.prependAsync) {
+        await promisifyOfficeAsync(item.body.prependAsync.bind(item.body), wrapped, { coercionType: hc })
+      } else if (mode === 'replace_all' && item.body.setAsync) {
+        await promisifyOfficeAsync(item.body.setAsync.bind(item.body), wrapped, { coercionType: hc })
+      } else {
+        await promisifyOfficeAsync(item.body.setSelectedDataAsync.bind(item.body), wrapped, { coercionType: hc })
+      }
+      return { ok: true, mode: 'compose', action: mode || 'smart' }
+    }
+    if (mode === 'reply_all' && typeof item.displayReplyAllForm === 'function') {
+      item.displayReplyAllForm({ htmlBody: wrapped })
+      return { ok: true, mode: 'read', action: 'displayReplyAllForm' }
+    }
+    if (typeof item.displayReplyForm === 'function') {
+      item.displayReplyForm({ htmlBody: wrapped })
+      return { ok: true, mode: 'read', action: 'displayReplyForm' }
+    }
+    throw new Error('Este elemento de Outlook no permite responder directamente.')
+  },
+  run: (callback) => {
+    var mailbox = typeof Office !== 'undefined' && Office.context && Office.context.mailbox
+    var ctx = {
+      mailbox: mailbox,
+      item: mailbox ? mailbox.item : null,
+      isComposeMode: OutlookHostBridge.isComposeMode,
+      readMailContext: OutlookHostBridge.readMailContext,
+      setSubject: OutlookHostBridge.setSubject,
+      insertContent: OutlookHostBridge.insertContent,
+      promisify: promisifyOfficeAsync,
+    }
+    return Promise.resolve().then(() => callback(ctx, mailbox))
+  },
+}
+
+function syncOutlookContactsAndEnvelope() {
+  OutlookHostBridge.readMailContext()
+    .then((ctx) => {
+      if (!ctx) return
+      var headers = { 'Content-Type': 'application/json' }
+      if (typeof window.__BRIDGE_TOKEN__ === 'string' && window.__BRIDGE_TOKEN__) {
+        headers['X-Bridge-Token'] = window.__BRIDGE_TOKEN__
+      }
+      fetch('/agy/contacts/register', {
+        method: 'POST',
+        headers: headers,
+        body: JSON.stringify({
+          participants: ctx.participants || [],
+          subject: ctx.subject || '',
+          date: ctx.date || '',
+          snippet: (ctx.body || '').slice(0, 600),
+          emailId: window.__OFFICE_DOC_ID__ || '',
+        }),
+      }).catch(() => {})
+    })
+    .catch(() => {})
+}
 
 function detectHost() {
   var i, name
   for (i = 0; i < HOST_GLOBALS.length; i++) {
     name = HOST_GLOBALS[i]
     if (typeof window[name] !== 'undefined') return { name: name, api: window[name] }
+  }
+  if (typeof Office !== 'undefined' && Office.context && Office.context.mailbox) {
+    return { name: 'Outlook', api: OutlookHostBridge }
+  }
+  if (typeof window !== 'undefined' && /[?&]host=outlook\b/i.test(window.location.search || '')) {
+    return { name: 'Outlook', api: OutlookHostBridge }
   }
   return null
 }
@@ -264,6 +504,7 @@ function analyzePendingEdits(code) {
     { re: /\b\.replace\s*\(/i, label: 'Reemplazar contenido' },
     { re: /\b\.save\s*\(/i, label: 'Guardar el documento' },
     { re: /\bsetCellValue|\bsetValues|\baddRow|\baddColumn/i, label: 'Modificar filas o columnas de tabla' },
+    { re: /\binsertContent\s*\(|\bsetSubject\s*\(|\bdisplayReply(All)?Form\b|\bsetSelectedDataAsync\b|\bprependAsync\b/i, label: 'Redactar o insertar contenido en correo de Outlook' },
     { re: /\b\.text\s*=|\b\.name\s*=|\b\.width\s*=|\b\.height\s*=/i, label: 'Modificar texto o dimensiones de elemento' },
   ]
   for (var i = 0; i < rules.length; i++) {
@@ -559,6 +800,34 @@ function readExcelSelection() {
   })
 }
 
+function readOutlookSelection() {
+  return OutlookHostBridge.run(async (ctx) => {
+    if (!ctx.item) return { host: 'Outlook', empty: true }
+    if (typeof ctx.item.getSelectedDataAsync === 'function') {
+      var tc = (Office.CoercionType && Office.CoercionType.Text) || 'text'
+      var raw = await promisifyOfficeAsync(ctx.item.getSelectedDataAsync.bind(ctx.item), tc).catch(() => '')
+      var txt =
+        typeof raw === 'string'
+          ? raw
+          : raw && typeof raw === 'object' && typeof raw.data === 'string'
+            ? raw.data
+            : ''
+      var trimmed = txt.trim()
+      if (trimmed) {
+        return {
+          host: 'Outlook',
+          empty: false,
+          kind: 'text',
+          kindLabel: 'Selección de correo',
+          text: trimmed.slice(0, 1800),
+          preview: trimmed.length > 140 ? trimmed.slice(0, 140) + '…' : trimmed,
+        }
+      }
+    }
+    return { host: 'Outlook', empty: true }
+  })
+}
+
 function readLiveSelectionNow() {
   if (selectionReading || commandRunning) return
   var host = detectHost()
@@ -566,6 +835,7 @@ function readLiveSelectionNow() {
   var p = null
   if (host.name === 'Word') p = readWordSelection()
   else if (host.name === 'Excel') p = readExcelSelection()
+  else if (host.name === 'Outlook') p = readOutlookSelection()
   if (!p) return
 
   selectionReading = true
@@ -612,6 +882,15 @@ function initLiveSelectionTracker() {
         }
         await context.sync()
       }).catch(() => {})
+    }
+    if (host && host.name === 'Outlook' && Office.context && Office.context.mailbox && Office.EventType && Office.EventType.ItemChanged) {
+      Office.context.mailbox.addHandlerAsync(Office.EventType.ItemChanged, () => {
+        syncOutlookContactsAndEnvelope()
+        scheduleSelectionRead(300)
+        try {
+          window.dispatchEvent(new CustomEvent('office-host-ready', { detail: { host: 'Outlook' } }))
+        } catch (_e) {}
+      })
     }
   } catch (_e) {}
   window.addEventListener('focus', () => scheduleSelectionRead(150))

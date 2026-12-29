@@ -22,6 +22,30 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ===============================================================================
+THIRD-PARTY ATTRIBUTIONS & NOTICES
+===============================================================================
+
+1. office-live-mcp (https://github.com/benjaminfrombe/office-live-mcp)
+   Licensed under the MIT License. Provides the local MCP server and Office.js
+   WebSocket bridge foundation.
+
+2. GoogleCloudPlatform/gemini-for-microsoft-365
+   (https://github.com/GoogleCloudPlatform/gemini-for-microsoft-365)
+   Licensed under the Apache License, Version 2.0
+   (http://www.apache.org/licenses/LICENSE-2.0).
+   The Microsoft Outlook integration architecture in this project (Mailbox
+   read/compose context adapter, segmented thread reading, contextual reply
+   drafting, and SupportsPinning taskpane behavior) is inspired by and gives
+   credit to GoogleCloudPlatform/gemini-for-microsoft-365.
+
+3. claude-office-skills/skills (https://github.com/claude-office-skills/skills)
+   Community-curated Office prompt skill library used as inspiration for the
+   built-in multi-app skill catalog.
+
+4. markdown-it (addin/vendor/markdown-it-14.3.3.min.js)
+   Licensed under the MIT License (see addin/vendor/markdown-it.LICENSE).
+
+===============================================================================
 DESCARGO DE RESPONSABILIDAD / ADDITIONAL DISCLAIMER (ESPAÑOL)
 ===============================================================================
 
@@ -32,7 +56,7 @@ comportamientos inesperados.
 
 El uso de este software corre íntegramente por cuenta y riesgo del usuario.
 En ningún caso el autor ni los colaboradores serán responsables de:
-  1. Pérdida, alteración o corrupción de archivos, documentos o datos.
+  1. Pérdida, alteración o corrupción de archivos, documentos, correos o datos.
   2. Consecuencias legales, contractuales, regulatorias o de incumplimiento
      normativo (incluyendo RGPD/GDPR, confidencialidad o secretos comerciales).
   3. Cuestiones de privacidad, seguridad o tratamiento de datos derivados del

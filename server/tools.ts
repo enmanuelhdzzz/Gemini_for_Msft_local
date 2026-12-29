@@ -8,6 +8,7 @@ import { registerGeometryTools } from './tools/geometry.ts'
 import { registerInspectTools } from './tools/inspect.ts'
 import { registerMediaTools } from './tools/media.ts'
 import { registerNotesTools } from './tools/notes.ts'
+import { registerOutlookTools } from './tools/outlook.ts'
 import { registerSlideTools } from './tools/slides.ts'
 import { registerTextTools } from './tools/text.ts'
 import { registerWordTools } from './tools/word.ts'
@@ -49,4 +50,5 @@ export function registerTools(
   registerExecTools(server, pool, getSessionId, getActiveSessionCount)
   registerWordTools(server, pool, getSessionId, getActiveSessionCount)
   registerExcelTools(server, pool, getSessionId, getActiveSessionCount)
+  registerOutlookTools(server, pool, getSessionId, getActiveSessionCount)
 }

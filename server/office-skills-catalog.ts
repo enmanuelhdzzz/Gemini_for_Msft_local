@@ -13,7 +13,7 @@ export interface OfficeSkill {
   prompt: string
   builtin?: boolean
   featured?: boolean
-  featuredHosts?: Array<'Word' | 'Excel' | 'PowerPoint'>
+  featuredHosts?: Array<'Word' | 'Excel' | 'PowerPoint' | 'Outlook'>
 }
 
 export const BUILTIN_SKILLS: OfficeSkill[] = [
@@ -187,6 +187,70 @@ export const BUILTIN_SKILLS: OfficeSkill[] = [
     prompt:
       'Inspecciona las celdas seleccionadas (@Selección) o la hoja activa de Excel, traduce las fórmulas complejas a lenguaje claro paso a paso, traza de qué hojas y supuestos depende cada número citando cada celda clicable (Hoja!C42) y señala si existe alguna simplificación o riesgo oculto.',
     builtin: true,
+  },
+
+  // ===========================================================================
+  // DESTACADAS OUTLOOK (visibles al iniciar en Microsoft Outlook)
+  // ===========================================================================
+  {
+    id: 'builtin-draft-reply',
+    command: '/draft-reply',
+    title: 'Redactar respuesta inteligente',
+    category: 'Outlook y correo',
+    description: 'Lee el hilo actual (y tus Word/Excel abiertos) y prepara una respuesta lista.',
+    prompt:
+      'Lee el correo o hilo activo en Outlook (`read_email`) y, si hay contexto relevante en archivos Word/Excel abiertos o adjuntos, redacta una respuesta profesional, clara y bien fundamentada. Si el usuario está redactando o lo confirma, insértala con `draft_email_reply`.',
+    builtin: true,
+    featured: true,
+    featuredHosts: ['Outlook'],
+  },
+  {
+    id: 'builtin-summarize-thread',
+    command: '/summarize-thread',
+    title: 'Resumir hilo de correos',
+    category: 'Outlook y correo',
+    description: 'Sintetiza hilos largos en cronología, decisiones clave y puntos abiertos.',
+    prompt:
+      'Lee el hilo completo del correo abierto (`read_email`) y elabora un resumen ejecutivo estructurado: tema principal, participantes clave, decisiones ya acordadas, temas pendientes y próximos pasos.',
+    builtin: true,
+    featured: true,
+    featuredHosts: ['Outlook'],
+  },
+  {
+    id: 'builtin-extract-tasks',
+    command: '/extract-tasks',
+    title: 'Extraer tareas y plazos',
+    category: 'Outlook y correo',
+    description: 'Identifica responsables, entregables y fechas límite del correo/reunión.',
+    prompt:
+      'Analiza el correo o invitación abierta (`read_email`) y extrae todas las tareas implícitas o explícitas en una tabla limpia (Acción, Responsable, Fecha límite, Prioridad), lista para pasar a Word o Excel si se solicita.',
+    builtin: true,
+    featured: true,
+    featuredHosts: ['Outlook'],
+  },
+  {
+    id: 'builtin-meeting-brief',
+    command: '/meeting-brief',
+    title: 'Briefing y agenda de reunión',
+    category: 'Outlook y correo',
+    description: 'Prepara agenda, preguntas clave y contexto previo a partir de la invitación.',
+    prompt:
+      'Lee la invitación o hilo de reunión en Outlook (`read_email`) junto con cualquier documento relacionado abierto/adjunto y prepara un briefing ejecutivo: objetivo de la reunión, asistentes, agenda sugerida y preguntas clave.',
+    builtin: true,
+    featured: true,
+    featuredHosts: ['Outlook'],
+  },
+  {
+    id: 'builtin-polish-email',
+    command: '/polish-email',
+    title: 'Pulir borrador de correo',
+    category: 'Outlook y correo',
+    description: 'Mejora tono, concisión, claridad y estructura del correo que redactas.',
+    prompt:
+      'Lee el borrador o texto seleccionado en Outlook (`read_email`), mejóralo en claridad, tono profesional y concisión sin cambiar la intención original, y propón asunto optimizado y versión lista para insertar con `draft_email_reply`.',
+    builtin: true,
+    featured: true,
+    featuredHosts: ['Outlook'],
   },
 
   // ===========================================================================
@@ -648,8 +712,9 @@ export const BUILTIN_SKILLS: OfficeSkill[] = [
     category: 'Comunicación',
     description: 'Detecta señales de phishing, suplantación e ingeniería social.',
     prompt:
-      'Evalúa el mensaje pegado o adjunto para detectar indicadores de phishing, suplantación de remitente, enlaces engañosos o urgencia artificial, indicando nivel de riesgo y recomendación.',
+      'Evalúa el correo abierto en Outlook (`read_email`) o el mensaje pegado para detectar indicadores de phishing, suplantación de remitente, enlaces engañosos o urgencia artificial, indicando nivel de riesgo y recomendación.',
     builtin: true,
+    featuredHosts: ['Outlook'],
   },
   {
     id: 'builtin-meeting-notes',

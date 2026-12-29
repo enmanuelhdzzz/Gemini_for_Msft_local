@@ -11,6 +11,15 @@
   var DEFAULT_INPUT_HEIGHT = 62
   var MIN_INPUT_HEIGHT = 52
 
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+  }
+
   var REPORT_PROMPT =
     'Genera un informe técnico breve, claro y listo para copiar y pegar en Google Antigravity con: ' +
     '(1) qué he pedido en esta conversación y qué ha funcionado o faltado, ' +
@@ -39,6 +48,8 @@
       '<svg class="ui-ico ui-ico-xs" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="4" width="13" height="12" rx="1.5"/><path d="M3.5 8.5h13M3.5 12.5h13M8.5 8.5v7.5" stroke-linecap="round"/></svg>',
     slide:
       '<svg class="ui-ico ui-ico-xs" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4.5" width="14" height="9.5" rx="1.5"/><path d="M10 14v3M7 17h6" stroke-linecap="round"/></svg>',
+    mail:
+      '<svg class="ui-ico ui-ico-xs" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4.5" width="14" height="11" rx="1.5"/><path d="M3.5 6l6.5 5 6.5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     image:
       '<svg class="ui-ico ui-ico-xs" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><circle cx="7.5" cy="8.2" r="1.2"/><path d="M4.5 14l3.5-3.3 2.5 2.3 2.2-2.2 2.8 3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     table:
@@ -105,6 +116,7 @@
     families: [],
     popoverOpen: false,
     policyOpen: false,
+    plusPopOpen: false,
     skillsPopOpen: false,
     connectedOpen: false,
     historyOpen: false,
@@ -115,6 +127,7 @@
     trackChangesPref: 'ask', // 'ask' | 'on' | 'off'
     crossFileEnabled: true,
     skills: [],
+    mentionsCatalog: [],
     openFiles: [],
     peerOpenFiles: [],
     collabStatus: null,
@@ -124,6 +137,10 @@
     slashMatches: [],
     slashIndex: 0,
     slashToken: null,
+    atOpen: false,
+    atMatches: [],
+    atIndex: 0,
+    atToken: null,
     lastOpenFilesSig: '',
     sentAttachmentsSig: '',
     resumeCandidateId: null,
@@ -183,6 +200,14 @@
   var peerGraphFilterToggle = document.getElementById('peer-graphfilter-toggle')
   var peerSaveMsg = document.getElementById('peer-save-msg')
   var peerRemoteItems = document.getElementById('peer-remote-items')
+  var inviteEmailInput = document.getElementById('invite-email-input')
+  var inviteResultBox = document.getElementById('invite-result-box')
+  var invite2faCode = document.getElementById('invite-2fa-code')
+  var inviteTokenPreview = document.getElementById('invite-token-preview')
+  var inviteMailtoLink = document.getElementById('invite-mailto-link')
+  var acceptInviteInput = document.getElementById('accept-invite-input')
+  var accept2faInput = document.getElementById('accept-2fa-input')
+  var acceptInviteMsg = document.getElementById('accept-invite-msg')
   var graphStatusText = document.getElementById('graph-status-text')
   var graphDisconnectBtn = document.getElementById('graph-disconnect-btn')
   var graphClientIdInput = document.getElementById('graph-client-id')
@@ -202,8 +227,9 @@
   var connectedListEl = document.getElementById('connected-list')
   var connectedRefreshBtn = document.getElementById('connected-refresh')
 
-  var attachBtn = document.getElementById('agy-attach-btn')
-  var skillsBtn = document.getElementById('agy-skills-btn')
+  var plusBtn = document.getElementById('composer-plus-btn')
+  var atBtn = document.getElementById('composer-at-btn')
+  var plusPopover = document.getElementById('plus-popover')
   var dictateBtn = document.getElementById('agy-dictate-btn')
   var policyTrigger = document.getElementById('policy-trigger')
   var policyPopover = document.getElementById('policy-popover')
@@ -222,6 +248,9 @@
   var slashAcEl = document.getElementById('slash-autocomplete')
   var slashAcLabel = document.getElementById('slash-ac-label')
   var slashAcList = document.getElementById('slash-ac-list')
+  var atAcEl = document.getElementById('at-autocomplete')
+  var atAcLabel = document.getElementById('at-ac-label')
+  var atAcList = document.getElementById('at-ac-list')
   var detectedSkillsBar = document.getElementById('detected-skills-bar')
   var emptyTitleEl = document.getElementById('empty-title')
   var emptySkillsPills = document.getElementById('empty-skills-pills')
@@ -377,19 +406,34 @@
     sendBtn.classList.toggle('hidden', busy)
     stopBtn.classList.toggle('hidden', !busy)
     modelTrigger.disabled = busy
-    attachBtn.disabled = busy
-    skillsBtn.disabled = busy
+    if (plusBtn) plusBtn.disabled = busy
+    if (atBtn) atBtn.disabled = busy
     contextAddBtn.disabled = busy
     if (busy) {
       closeAllPopovers()
     }
   }
 
+  function closePlusPopover() {
+    state.plusPopOpen = false
+    if (plusPopover) plusPopover.classList.add('hidden')
+    if (plusBtn) plusBtn.classList.remove('active')
+  }
+
+  function openPlusPopover() {
+    closeAllPopovers()
+    state.plusPopOpen = true
+    if (plusPopover) plusPopover.classList.remove('hidden')
+    if (plusBtn) plusBtn.classList.add('active')
+  }
+
   function closeAllPopovers() {
     closePopover()
     closePolicyPopover()
+    closePlusPopover()
     closeSkillsPopover()
     closeSlashAutocomplete()
+    closeAtAutocomplete()
     closeConnectedDrawer()
     closeHistory()
   }
@@ -397,6 +441,7 @@
   function fileDisplayName(file) {
     if (!file) return 'Documento'
     var raw = file.filePath || file.id || 'Sin título'
+    if (String(raw).indexOf('outlook:') === 0) return String(raw).slice(8)
     var parts = String(raw).split(/[\\/]/)
     return parts[parts.length - 1] || raw
   }
@@ -404,6 +449,7 @@
   function hostIcon(host) {
     if (host === 'Excel') return ICONS.sheet
     if (host === 'PowerPoint') return ICONS.slide
+    if (host === 'Outlook') return ICONS.mail
     return ICONS.doc
   }
 
@@ -445,7 +491,7 @@
           hostIcon(f.host) +
           '</span>' +
           '<span class="connected-item-name" title="' +
-          (f.filePath || f.id) +
+          escapeHtml(f.filePath || f.id) +
           '"></span>' +
           '</span>'
         row.querySelector('.connected-item-name').textContent = fileDisplayName(f)
@@ -529,7 +575,7 @@
           '<span class="connected-item-name"></span>' +
           '</span>' +
           '<span class="source-badge attached">' +
-          (a.sourceLabel || 'Adjunto') +
+          escapeHtml(a.sourceLabel || 'Adjunto') +
           '</span>'
         row.querySelector('.connected-item-name').textContent = a.name
         connectedListEl.appendChild(row)
@@ -601,12 +647,12 @@
   }
 
   function renderOpenApps() {
-    var byHost = { Word: [], Excel: [], PowerPoint: [] }
+    var byHost = { Word: [], Excel: [], PowerPoint: [], Outlook: [] }
     ;(state.openFiles || []).forEach((f) => {
       if (byHost[f.host]) byHost[f.host].push(f)
     })
     openAppsList.innerHTML = ''
-    ;['Word', 'Excel', 'PowerPoint'].forEach((h) => {
+    ;['Word', 'Excel', 'PowerPoint', 'Outlook'].forEach((h) => {
       var list = byHost[h]
       var connected = list.length > 0
       var row = document.createElement('div')
@@ -661,7 +707,9 @@
         ? 'Ej.: Separador de miles, entradas en azul y fórmulas en negro, moneda EUR…'
         : host === 'PowerPoint'
           ? 'Ej.: Títulos orientados a conclusiones, máximo 4 puntos por diapositiva…'
-          : 'Ej.: Usa español neutro, formato APA 7 e interlineado 1.5…'
+          : host === 'Outlook'
+            ? 'Ej.: Respuestas concisas y cordiales en español, firma profesional breve…'
+            : 'Ej.: Usa español neutro, formato APA 7 e interlineado 1.5…'
     instMsgEl.textContent = ''
     fetch('/agy/instructions?host=' + encodeURIComponent(host), { headers: authHeaders() })
       .then((res) => res.json())
@@ -821,7 +869,10 @@
 
   function isFeaturedForHost(skill, hostName) {
     if (!skill) return false
-    var target = hostName === 'Excel' || hostName === 'PowerPoint' || hostName === 'Word' ? hostName : 'Word'
+    var target =
+      hostName === 'Excel' || hostName === 'PowerPoint' || hostName === 'Word' || hostName === 'Outlook'
+        ? hostName
+        : 'Word'
     if (Array.isArray(skill.featuredHosts) && skill.featuredHosts.length > 0) {
       return skill.featuredHosts.indexOf(target) !== -1
     }
@@ -882,25 +933,269 @@
     return found
   }
 
+  function allAvailableMentions() {
+    var list = (state.mentionsCatalog || []).slice()
+    var seen = {}
+    list.forEach((m) => {
+      seen[(m.handle || '').toLowerCase()] = true
+    })
+    // Include currently attached local files
+    state.attachments.forEach((a) => {
+      if (!a || a.uploading || !a.name) return
+      var clean = a.name
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9._-]+/g, '_')
+        .replace(/^[_.-]+|[_.-]+$/g, '')
+        .slice(0, 32)
+      var h = '@' + (clean || 'adjunto')
+      if (!seen[h.toLowerCase()]) {
+        seen[h.toLowerCase()] = true
+        list.push({
+          handle: h,
+          kind: 'attachment',
+          label: a.name,
+          subtitle: a.sourceLabel || 'Archivo adjunto en el chat',
+          category: 'Adjunto',
+        })
+      }
+    })
+    if (activeLiveSelection()) {
+      list.unshift({
+        handle: '@Seleccion',
+        kind: 'selection',
+        label: 'Selección activa',
+        subtitle: selectionLocationText(activeLiveSelection()),
+        category: 'Selección',
+      })
+    }
+    return list
+  }
+
+  function detectMentionsInText(text) {
+    if (!text || text.indexOf('@') === -1) return []
+    var all = allAvailableMentions()
+    var byHandle = {}
+    all.forEach((m) => {
+      byHandle[(m.handle || '').toLowerCase()] = m
+    })
+    var found = []
+    var seen = {}
+    var re = /(?:^|[\s([{"'])(@[a-zA-Z0-9._-]{2,40})(?=$|[\s.,;:!?)\]}"'])/g
+    var m
+    while ((m = re.exec(text)) !== null) {
+      var h = m[1].toLowerCase()
+      if (!seen[h] && byHandle[h]) {
+        seen[h] = true
+        found.push(byHandle[h])
+      }
+    }
+    return found
+  }
+
   function renderDetectedSkillsBar() {
-    var matched = detectSkillsInText(inputEl.value)
+    var matchedSkills = detectSkillsInText(inputEl.value)
+    var matchedMentions = detectMentionsInText(inputEl.value)
     detectedSkillsBar.innerHTML = ''
-    if (!matched.length) {
+    if (!matchedSkills.length && !matchedMentions.length) {
       detectedSkillsBar.classList.add('hidden')
       return
     }
     detectedSkillsBar.classList.remove('hidden')
-    var lbl = document.createElement('span')
-    lbl.className = 'detected-skills-label'
-    lbl.textContent = matched.length === 1 ? 'Skill activa:' : 'Skills activas (' + matched.length + '):'
-    detectedSkillsBar.appendChild(lbl)
-    matched.forEach((s) => {
-      var chip = document.createElement('span')
-      chip.className = 'detected-skill-chip'
-      chip.title = s.title + (s.description ? ' — ' + s.description : '')
-      chip.textContent = s.command
-      detectedSkillsBar.appendChild(chip)
+    if (matchedSkills.length) {
+      var lbl = document.createElement('span')
+      lbl.className = 'detected-skills-label'
+      lbl.textContent = matchedSkills.length === 1 ? 'Skill:' : 'Skills (' + matchedSkills.length + '):'
+      detectedSkillsBar.appendChild(lbl)
+      matchedSkills.forEach((s) => {
+        var chip = document.createElement('span')
+        chip.className = 'detected-skill-chip'
+        chip.title = s.title + (s.description ? ' — ' + s.description : '')
+        chip.textContent = s.command
+        detectedSkillsBar.appendChild(chip)
+      })
+    }
+    if (matchedMentions.length) {
+      var mlbl = document.createElement('span')
+      mlbl.className = 'detected-skills-label'
+      mlbl.textContent = matchedMentions.length === 1 ? 'Mención:' : 'Menciones (' + matchedMentions.length + '):'
+      detectedSkillsBar.appendChild(mlbl)
+      matchedMentions.forEach((mn) => {
+        var mchip = document.createElement('span')
+        mchip.className = 'detected-mention-chip'
+        mchip.title = mn.label + (mn.subtitle ? ' — ' + mn.subtitle : '')
+        mchip.textContent = mn.handle
+        detectedSkillsBar.appendChild(mchip)
+      })
+    }
+  }
+
+  /* ---- Inline @ Mention Autocomplete (Personas, Outlook, P2P, Archivos) ---- */
+  function loadMentionsCatalog() {
+    fetch('/agy/mentions', { headers: authHeaders() })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d && Array.isArray(d.mentions)) {
+          state.mentionsCatalog = d.mentions
+          if (state.atOpen) updateAtAutocomplete()
+          renderDetectedSkillsBar()
+        }
+      })
+      .catch(() => {})
+  }
+
+  function getActiveAtToken() {
+    var val = inputEl.value
+    var pos = typeof inputEl.selectionStart === 'number' ? inputEl.selectionStart : val.length
+    var endPos = typeof inputEl.selectionEnd === 'number' ? inputEl.selectionEnd : pos
+    if (pos !== endPos) return null
+    var before = val.slice(0, pos)
+    var m = before.match(/(?:^|[\s([{"'])(@[a-zA-Z0-9._-]*)$/)
+    if (!m) return null
+    var rawToken = m[1]
+    return {
+      query: rawToken.slice(1),
+      start: pos - rawToken.length,
+      end: pos,
+    }
+  }
+
+  function filterMentionsByQuery(rawQuery) {
+    var q = String(rawQuery || '').trim().toLowerCase().replace(/^@+/, '')
+    var all = allAvailableMentions()
+    if (!q) return all
+    return all.filter((m) => {
+      var h = (m.handle || '').toLowerCase()
+      var lbl = (m.label || '').toLowerCase()
+      var sub = (m.subtitle || '').toLowerCase()
+      var cat = (m.category || '').toLowerCase()
+      return h.indexOf(q) !== -1 || lbl.indexOf(q) !== -1 || sub.indexOf(q) !== -1 || cat.indexOf(q) !== -1
     })
+  }
+
+  function closeAtAutocomplete() {
+    state.atOpen = false
+    state.atMatches = []
+    state.atIndex = 0
+    state.atToken = null
+    if (atAcEl) atAcEl.classList.add('hidden')
+    if (atBtn) atBtn.classList.remove('active')
+  }
+
+  function acceptAtMention(item) {
+    if (!item || !state.atToken) return
+    var tok = state.atToken
+    var val = inputEl.value
+    var before = val.slice(0, tok.start)
+    var after = val.slice(tok.end)
+    var trailingSpace = after.startsWith(' ') ? '' : ' '
+    inputEl.value = before + item.handle + trailingSpace + after
+    var nextPos = before.length + item.handle.length + 1
+    closeAtAutocomplete()
+    inputEl.focus()
+    try {
+      inputEl.setSelectionRange(nextPos, nextPos)
+    } catch (_e) {}
+    renderDetectedSkillsBar()
+  }
+
+  function renderAtAutocompleteList() {
+    if (!atAcList) return
+    atAcList.innerHTML = ''
+    var total = state.atMatches.length
+    var visible = state.atMatches.slice(0, 20)
+    if (atAcLabel) {
+      atAcLabel.textContent =
+        total === 0
+          ? 'Sin personas o archivos coincidentes'
+          : 'Etiquetar (@) · ' + total + (total === 1 ? ' resultado' : ' resultados')
+    }
+    if (!visible.length) {
+      var emptyRow = document.createElement('div')
+      emptyRow.className = 'history-empty'
+      emptyRow.style.padding = '10px'
+      emptyRow.textContent = 'Conecta P2P, Outlook o adjunta archivos para etiquetarlos con @.'
+      atAcList.appendChild(emptyRow)
+      return
+    }
+    visible.forEach((m, idx) => {
+      var btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'slash-ac-item' + (idx === state.atIndex ? ' selected' : '')
+      btn.setAttribute('role', 'option')
+
+      var top = document.createElement('div')
+      top.className = 'slash-ac-top'
+      var left = document.createElement('span')
+      var hSpan = document.createElement('span')
+      hSpan.className = 'at-ac-handle'
+      hSpan.textContent = m.handle
+      left.appendChild(hSpan)
+      if (m.label && '@' + m.label !== m.handle) {
+        var lblSpan = document.createElement('span')
+        lblSpan.className = 'slash-ac-title'
+        lblSpan.textContent = m.label
+        left.appendChild(lblSpan)
+      }
+      top.appendChild(left)
+      if (m.category) {
+        var catSpan = document.createElement('span')
+        catSpan.className = 'slash-ac-cat'
+        catSpan.textContent = m.category
+        top.appendChild(catSpan)
+      }
+      btn.appendChild(top)
+      if (m.subtitle) {
+        var sub = document.createElement('div')
+        sub.className = 'slash-ac-desc'
+        sub.textContent = m.subtitle
+        btn.appendChild(sub)
+      }
+      btn.addEventListener('mousedown', (e) => {
+        e.preventDefault()
+        acceptAtMention(m)
+      })
+      atAcList.appendChild(btn)
+    })
+    var activeEl = atAcList.children[state.atIndex]
+    if (activeEl && activeEl.scrollIntoView) activeEl.scrollIntoView({ block: 'nearest' })
+  }
+
+  function updateAtAutocomplete() {
+    var tok = getActiveAtToken()
+    if (!tok) {
+      if (state.atOpen) closeAtAutocomplete()
+      return
+    }
+    closePopover()
+    closePolicyPopover()
+    closePlusPopover()
+    closeSkillsPopover()
+    closeSlashAutocomplete()
+    state.atToken = tok
+    state.atMatches = filterMentionsByQuery(tok.query)
+    state.atIndex = 0
+    state.atOpen = true
+    if (atAcEl) atAcEl.classList.remove('hidden')
+    if (atBtn) atBtn.classList.add('active')
+    renderAtAutocompleteList()
+  }
+
+  function triggerAtInsert() {
+    closeAllPopovers()
+    loadMentionsCatalog()
+    var val = inputEl.value
+    var pos = typeof inputEl.selectionStart === 'number' ? inputEl.selectionStart : val.length
+    var before = val.slice(0, pos)
+    var after = val.slice(pos)
+    var prefix = before && !/[\s([{"']$/.test(before) ? ' ' : ''
+    inputEl.value = before + prefix + '@' + after
+    var nextPos = before.length + prefix.length + 1
+    inputEl.focus()
+    try {
+      inputEl.setSelectionRange(nextPos, nextPos)
+    } catch (_e) {}
+    updateAtAutocomplete()
   }
 
   function getActiveSlashToken() {
@@ -1044,12 +1339,12 @@
       row.innerHTML =
         '<span class="pop-row-left" style="flex-direction:column;align-items:flex-start;gap:1px;">' +
         '<span class="row-name">' +
-        s.command +
-        (s.title && s.title !== s.command ? ' <span class="row-effort">· ' + s.title + '</span>' : '') +
+        escapeHtml(s.command) +
+        (s.title && s.title !== s.command ? ' <span class="row-effort">· ' + escapeHtml(s.title) + '</span>' : '') +
         '</span>' +
-        (s.description ? '<span class="effort-sub">' + s.description + '</span>' : '') +
+        (s.description ? '<span class="effort-sub">' + escapeHtml(s.description) + '</span>' : '') +
         '</span>' +
-        (s.category ? '<span class="slash-ac-cat">' + s.category + '</span>' : '')
+        (s.category ? '<span class="slash-ac-cat">' + escapeHtml(s.category) + '</span>' : '')
       row.addEventListener('click', () => insertSkillAtCaret(s))
       skillsPopList.appendChild(row)
     })
@@ -1122,9 +1417,11 @@
           ? 'Empieza con estas skills de Excel:'
           : host === 'PowerPoint'
             ? 'Empieza con estas skills de PowerPoint:'
-            : host === 'Word'
-              ? 'Empieza con estas skills de Word:'
-              : 'Empieza con estas skills:'
+            : host === 'Outlook'
+              ? 'Empieza con estas skills de Outlook:'
+              : host === 'Word'
+                ? 'Empieza con estas skills de Word:'
+                : 'Empieza con estas skills:'
     }
 
     // 1. Empty state pills (host-specific featured subset: Excel vs Word vs PowerPoint)
@@ -1212,11 +1509,13 @@
   function openSkillsPopover() {
     closePopover()
     closePolicyPopover()
+    closePlusPopover()
     closeSlashAutocomplete()
+    closeAtAutocomplete()
     closeHistory()
     state.skillsPopOpen = true
     skillsPopover.classList.remove('hidden')
-    skillsBtn.classList.add('active')
+    if (plusBtn) plusBtn.classList.add('active')
     if (skillsPopSearch) {
       skillsPopSearch.value = ''
       renderSkillsPopoverList('')
@@ -1227,7 +1526,7 @@
   function closeSkillsPopover() {
     state.skillsPopOpen = false
     skillsPopover.classList.add('hidden')
-    skillsBtn.classList.remove('active')
+    if (plusBtn && !state.plusPopOpen) plusBtn.classList.remove('active')
   }
 
   function openSkillsModal() {
@@ -1571,14 +1870,14 @@
       var docLabel = !isDocTab ? chat.documentName || docNameFromKey(chat.documentKey) : ''
       metaEl.innerHTML =
         '<span class="history-host-tag">' +
-        (chat.host || 'Office') +
+        escapeHtml(chat.host || 'Office') +
         '</span>' +
-        (docLabel ? '<span class="history-doc-tag" title="' + docLabel + '"></span>' : '') +
+        (docLabel ? '<span class="history-doc-tag" title="' + escapeHtml(docLabel) + '"></span>' : '') +
         '<span>' +
-        formatChatTime(chat.updatedAt) +
+        escapeHtml(formatChatTime(chat.updatedAt)) +
         '</span>' +
         (chat.attachmentCount > 0
-          ? '<span class="history-att-tag">' + ICONS.clip + ' ' + chat.attachmentCount + '</span>'
+          ? '<span class="history-att-tag">' + ICONS.clip + ' ' + Number(chat.attachmentCount) + '</span>'
           : '')
       if (docLabel) {
         var docSpan = metaEl.querySelector('.history-doc-tag')
@@ -2020,10 +2319,10 @@
         iconHtml(fam.kind) +
         '</span>' +
         '<span class="row-name">' +
-        fam.name +
+        escapeHtml(fam.name) +
         '</span>' +
         '<span class="row-effort">' +
-        displayOpt.effortLabel +
+        escapeHtml(displayOpt.effortLabel) +
         '</span>' +
         (fam.isNew ? '<span class="badge-new">Nuevo</span>' : '') +
         '</span>' +
@@ -2046,9 +2345,9 @@
       row.innerHTML =
         '<span class="pop-row-left" style="flex-direction:column;align-items:flex-start;gap:1px;">' +
         '<span class="row-name">' +
-        opt.effortLabel +
+        escapeHtml(opt.effortLabel) +
         '</span>' +
-        (opt.effortDesc ? '<span class="effort-sub">' + opt.effortDesc + '</span>' : '') +
+        (opt.effortDesc ? '<span class="effort-sub">' + escapeHtml(opt.effortDesc) + '</span>' : '') +
         '</span>' +
         '<span class="pop-row-right">' +
         (isCurrent ? '<span class="check-mark">✓</span>' : '') +
@@ -2143,13 +2442,13 @@
         row.innerHTML =
           '<div class="usage-ring-left">' +
           '<span class="usage-ring-label">' +
-          label +
+          escapeHtml(label) +
           '</span>' +
-          (resetText ? '<span class="usage-ring-reset">' + resetText + '</span>' : '') +
+          (resetText ? '<span class="usage-ring-reset">' + escapeHtml(resetText) + '</span>' : '') +
           '</div>' +
           '<div class="usage-ring-right">' +
           '<span class="usage-ring-pct">' +
-          pct +
+          Number(pct) +
           ' % restante</span>' +
           ringSvgHtml(pct, cls) +
           '</div>'
@@ -2183,7 +2482,7 @@
         if (renderIfVisible) {
           usageBodyEl.innerHTML =
             '<div class="usage-error">No se pudo leer la cuota: ' +
-            (err && err.message ? err.message : 'error') +
+            escapeHtml(err && err.message ? err.message : 'error') +
             '</div>'
         }
       })
@@ -2235,24 +2534,31 @@
         formatRemainingDaysHours(m.remainingMs) +
         '.</div>'
 
+    var rawRepoHref = m.releasesUrl || m.repoUrl || 'https://github.com/enmanuelhdzzz/Gemini_for_Msft_local/releases'
+    var repoHref = /^https:\/\//i.test(rawRepoHref)
+      ? rawRepoHref
+      : 'https://github.com/enmanuelhdzzz/Gemini_for_Msft_local/releases'
     maintBodyEl.innerHTML =
       '<div class="maint-card">' +
       '<div>Tiempo desde la última actualización</div>' +
       '<div class="maint-counter">' +
-      counterText +
+      escapeHtml(counterText) +
       '</div>' +
       '<div class="usage-ring-reset">Última revisión: ' +
-      lastDate +
+      escapeHtml(lastDate) +
       '</div>' +
+      '<div style="margin-top:6px;"><a href="' +
+      escapeHtml(repoHref) +
+      '" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:600;text-decoration:none;">Ver novedades en GitHub (Gemini_for_Msft_local) ↗</a></div>' +
       '</div>' +
       statusBanner +
       '<div class="maint-card">' +
       '<strong class="maint-title-strong">Qué hace la actualización en Antigravity:</strong>' +
       '<ul class="maint-list">' +
-      '<li>Actualiza <code>agy</code> y sincroniza todos los modelos, nombres y niveles.</li>' +
-      '<li>Revisa novedades de <code>office-live-mcp</code> (Word/Excel, formato, imágenes).</li>' +
-      '<li>Limpia caché WEF, adjuntos antiguos (&gt;14 d) y logs para ahorrar recursos.</li>' +
-      '<li>Reinicia el contador semanal automáticamente al terminar.</li>' +
+      '<li>Compara si tu versión actual coincide con el GitHub oficial (<code>Gemini_for_Msft_local</code>) y adquiere solo las novedades o modificaciones pendientes sin perder tus características locales.</li>' +
+      '<li>Si una actualización entra en conflicto con algo existente en tu instalación local, se detiene, te pregunta y te explica exactamente qué choca entre tu versión local y la de GitHub antes de sobrescribir.</li>' +
+      '<li>Actualiza <code>agy</code> y sincroniza todos los modelos, nombres y niveles disponibles.</li>' +
+      '<li>Optimiza el código, limpia cachés antiguas y verifica la seguridad local (<code>127.0.0.1</code>).</li>' +
       '</ul>' +
       '</div>'
   }
@@ -2948,10 +3254,32 @@
 
   /* ---- Events ---- */
   function openFilePicker() {
+    closePlusPopover()
     if (!state.busy) fileInput.click()
   }
-  attachBtn.addEventListener('click', openFilePicker)
   contextAddBtn.addEventListener('click', openFilePicker)
+  if (plusBtn) {
+    plusBtn.addEventListener('click', (e) => {
+      e.stopPropagation()
+      if (state.plusPopOpen) closePlusPopover()
+      else openPlusPopover()
+    })
+  }
+  if (atBtn) {
+    atBtn.addEventListener('click', (e) => {
+      e.stopPropagation()
+      triggerAtInsert()
+    })
+  }
+  document.getElementById('plus-opt-attach').addEventListener('click', openFilePicker)
+  document.getElementById('plus-opt-skills').addEventListener('click', (e) => {
+    e.stopPropagation()
+    openSkillsPopover()
+  })
+  document.getElementById('plus-opt-mention').addEventListener('click', (e) => {
+    e.stopPropagation()
+    triggerAtInsert()
+  })
 
   fileInput.addEventListener('change', () => {
     if (fileInput.files && fileInput.files.length) {
@@ -3047,12 +3375,6 @@
     updateBanner.classList.add('hidden')
   })
 
-  skillsBtn.addEventListener('click', (e) => {
-    e.stopPropagation()
-    if (state.skillsPopOpen) closeSkillsPopover()
-    else openSkillsPopover()
-  })
-
   policyTrigger.addEventListener('click', (e) => {
     e.stopPropagation()
     if (state.policyOpen) closePolicyPopover()
@@ -3132,11 +3454,17 @@
     if (state.policyOpen && !policyPopover.contains(e.target) && !policyTrigger.contains(e.target)) {
       closePolicyPopover()
     }
-    if (state.skillsPopOpen && !skillsPopover.contains(e.target) && !skillsBtn.contains(e.target)) {
+    if (state.plusPopOpen && plusPopover && !plusPopover.contains(e.target) && plusBtn && !plusBtn.contains(e.target)) {
+      closePlusPopover()
+    }
+    if (state.skillsPopOpen && !skillsPopover.contains(e.target) && (!plusBtn || !plusBtn.contains(e.target))) {
       closeSkillsPopover()
     }
     if (state.slashOpen && !slashAcEl.contains(e.target) && !inputEl.contains(e.target)) {
       closeSlashAutocomplete()
+    }
+    if (state.atOpen && atAcEl && !atAcEl.contains(e.target) && !inputEl.contains(e.target) && (!atBtn || !atBtn.contains(e.target))) {
+      closeAtAutocomplete()
     }
     if (state.historyOpen && !historyDrawer.contains(e.target) && !historyBtn.contains(e.target)) {
       closeHistory()
@@ -3173,20 +3501,48 @@
 
   inputEl.addEventListener('input', () => {
     updateSlashAutocomplete()
+    updateAtAutocomplete()
     renderDetectedSkillsBar()
   })
 
   inputEl.addEventListener('click', () => {
     updateSlashAutocomplete()
+    updateAtAutocomplete()
   })
 
   inputEl.addEventListener('keyup', (e) => {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End') {
       updateSlashAutocomplete()
+      updateAtAutocomplete()
     }
   })
 
   inputEl.addEventListener('keydown', (e) => {
+    if (state.atOpen) {
+      var atVisible = Math.min(20, state.atMatches.length)
+      if (e.key === 'ArrowDown' && atVisible > 0) {
+        e.preventDefault()
+        state.atIndex = (state.atIndex + 1) % atVisible
+        renderAtAutocompleteList()
+        return
+      }
+      if (e.key === 'ArrowUp' && atVisible > 0) {
+        e.preventDefault()
+        state.atIndex = (state.atIndex - 1 + atVisible) % atVisible
+        renderAtAutocompleteList()
+        return
+      }
+      if ((e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey && atVisible > 0) {
+        e.preventDefault()
+        acceptAtMention(state.atMatches[state.atIndex])
+        return
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        closeAtAutocomplete()
+        return
+      }
+    }
     if (state.slashOpen) {
       var visibleCount = Math.min(24, state.slashMatches.length)
       if (e.key === 'ArrowDown' && visibleCount > 0) {
@@ -3364,7 +3720,7 @@
     ;(folders || []).forEach((f, idx) => {
       var chip = document.createElement('span')
       chip.className = 'att-chip'
-      chip.innerHTML = '<span class="att-chip-name" title="' + f + '"></span>'
+      chip.innerHTML = '<span class="att-chip-name" title="' + escapeHtml(f) + '"></span>'
       chip.querySelector('.att-chip-name').textContent = f
       var rm = document.createElement('button')
       rm.type = 'button'
@@ -3388,12 +3744,15 @@
     if (!peer || !peer.online) {
       peerRemoteItems.innerHTML =
         '<div class="context-empty-hint">' +
-        ((peer && peer.lastError) || 'Sin conexión activa con un par.') +
+        escapeHtml((peer && peer.lastError) || 'Sin conexión activa con un par.') +
         '</div>'
       return
     }
     if (!openFiles.length && !atts.length) {
-      peerRemoteItems.innerHTML = '<div class="context-empty-hint">Conectado con ' + (peer.peerName || 'Par') + ', sin archivos compartidos abiertos ni adjuntos aún.</div>'
+      peerRemoteItems.innerHTML =
+        '<div class="context-empty-hint">Conectado con ' +
+        escapeHtml(peer.peerName || 'Par') +
+        ', sin archivos compartidos abiertos ni adjuntos aún.</div>'
       return
     }
     openFiles.forEach((pf) => {
@@ -3467,6 +3826,12 @@
 
     renderPeerFoldersList(cfg.sharedFolders || [])
     renderPeerRemoteItems(data)
+
+    if (data.activeInvite && inviteResultBox) {
+      invite2faCode.textContent = data.activeInvite.code2fa
+      inviteTokenPreview.textContent = data.activeInvite.inviteCode
+      inviteResultBox.classList.remove('hidden')
+    }
 
     var g = data.graph || {}
     if (g.connected) {
@@ -3569,7 +3934,8 @@
       .then((res) => res.json())
       .then((data) => {
         if (!data || data.error) {
-          graphSharedList.innerHTML = '<div class="context-empty-hint">' + ((data && data.error) || 'No conectado') + '</div>'
+          graphSharedList.innerHTML =
+            '<div class="context-empty-hint">' + escapeHtml((data && data.error) || 'No conectado') + '</div>'
           return
         }
         var items = Array.isArray(data.items) ? data.items : []
@@ -3666,6 +4032,78 @@
 
   document.getElementById('peer-save-btn').addEventListener('click', () => saveCollabConfig())
   document.getElementById('peer-test-btn').addEventListener('click', () => loadCollabStatus(true))
+  peerAutosyncToggle.addEventListener('change', () => saveCollabConfig({ autoSyncAttachments: peerAutosyncToggle.checked }))
+  peerGraphFilterToggle.addEventListener('change', () => saveCollabConfig({ useGraphFilter: peerGraphFilterToggle.checked }))
+
+  document.getElementById('invite-create-btn').addEventListener('click', () => {
+    fetch('/agy/collab/invite/create', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        displayName: peerNameInput.value.trim() || 'Mi equipo',
+        peerEmail: inviteEmailInput.value.trim(),
+      }),
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d && d.ok) {
+          invite2faCode.textContent = d.code2fa
+          inviteTokenPreview.textContent = d.inviteCode
+          inviteMailtoLink.href = d.mailtoUrl || '#'
+          inviteResultBox.classList.remove('hidden')
+          loadCollabStatus(false)
+        }
+      })
+      .catch(() => {})
+  })
+
+  document.getElementById('invite-copy-btn').addEventListener('click', (e) => {
+    var code = inviteTokenPreview.textContent.trim()
+    if (code) copyText(code, e.currentTarget)
+  })
+
+  document.getElementById('accept-invite-btn').addEventListener('click', () => {
+    acceptInviteMsg.classList.add('hidden')
+    var inv = acceptInviteInput.value.trim()
+    var c2fa = accept2faInput.value.trim()
+    if (!inv || !c2fa) {
+      acceptInviteMsg.textContent = 'Pega el código de invitación (GMSFT1-...) y el código 2FA de 6 dígitos.'
+      acceptInviteMsg.style.color = '#d93025'
+      acceptInviteMsg.classList.remove('hidden')
+      return
+    }
+    acceptInviteMsg.textContent = 'Vinculando con 2FA…'
+    acceptInviteMsg.style.color = '#656d76'
+    acceptInviteMsg.classList.remove('hidden')
+    fetch('/agy/collab/invite/accept', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        inviteCode: inv,
+        code2fa: c2fa,
+        displayName: peerNameInput.value.trim() || 'Mi equipo',
+      }),
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d && d.linked) {
+          acceptInviteMsg.textContent = 'Vinculado correctamente con ' + (d.peerName || 'tu compañero')
+          acceptInviteMsg.style.color = '#1e8e3e'
+          acceptInviteInput.value = ''
+          accept2faInput.value = ''
+          loadCollabStatus(true)
+          loadOpenFiles(true)
+          loadMentionsCatalog()
+        } else {
+          acceptInviteMsg.textContent = (d && d.error) || 'No se pudo completar la vinculación.'
+          acceptInviteMsg.style.color = '#d93025'
+        }
+      })
+      .catch(() => {
+        acceptInviteMsg.textContent = 'Error de conexión con el equipo par.'
+        acceptInviteMsg.style.color = '#d93025'
+      })
+  })
   document.getElementById('peer-gen-key-btn').addEventListener('click', () => {
     fetch('/agy/collab/generate-key', { method: 'POST', headers: authHeaders() })
       .then((r) => r.json())
@@ -3789,9 +4227,13 @@
   loadSkills()
   loadOpenFiles(true)
   loadCollabStatus(false)
+  loadMentionsCatalog()
   loadUsage(false, false)
   loadMaintenance(false)
   setInterval(() => loadOpenFiles(false), 6000)
-  setInterval(() => loadCollabStatus(false), 10000)
+  setInterval(() => {
+    loadCollabStatus(false)
+    loadMentionsCatalog()
+  }, 10000)
   setInterval(() => loadMaintenance(false), 60000)
 })()

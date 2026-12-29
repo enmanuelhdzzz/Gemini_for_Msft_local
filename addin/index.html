@@ -12,7 +12,7 @@
       if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
     } catch (_e) {}
   </script>
-  <link rel="stylesheet" href="agy-ui.css?v=11">
+  <link rel="stylesheet" href="agy-ui.css?v=12b">
 </head>
 <body>
   <header class="topbar">
@@ -188,51 +188,56 @@
         <button id="collab-tab-graph" class="history-tab" type="button" role="tab" aria-selected="false">Outlook · Shared with me</button>
       </div>
 
-      <!-- Tab 1: P2P Encrypted Pairing + Shared Folders -->
+      <!-- Tab 1: P2P Encrypted Pairing (1-Click Email + 2FA + Advanced Settings) -->
       <div id="collab-pane-p2p" class="skills-card-body">
-        <div class="collab-row-between">
-          <div>
-            <div class="collab-label">Activar enlace P2P (HTTPS :8793)</div>
-            <div class="collab-sub">Tu puente principal sigue 100 % en 127.0.0.1. El puerto 8793 solo acepta tu clave privada en modo lectura.</div>
-          </div>
-          <label class="switch">
-            <input id="peer-enabled-toggle" type="checkbox">
-            <span class="slider"></span>
-          </label>
-        </div>
-
         <div class="collab-status-box">
           <span id="peer-live-status" class="collab-status-text">Enlace P2P desactivado</span>
           <button id="peer-test-btn" class="btn-ghost" type="button">Probar</button>
         </div>
 
-        <div class="collab-field">
-          <label class="collab-label" for="peer-name-input">Tu nombre visible para el par</label>
-          <input id="peer-name-input" class="skill-input" type="text" placeholder="Ej.: Enmanuel">
-        </div>
+        <!-- Quick 1-Click Pairing via Email + 6-Digit 2FA -->
+        <div class="collab-quick-box">
+          <div class="collab-label">Conexión rápida en 1 clic (Email + código 2FA)</div>
+          <div class="collab-sub">Sin configurar puertos ni claves a mano. El código 2FA de 6 dígitos caduca en 15 min y es de un solo uso.</div>
 
-        <div class="collab-field">
-          <label class="collab-label">Tus direcciones P2P (pásale la de Tailscale o LAN)</label>
-          <div id="peer-local-urls" class="collab-urls-box">Activa el enlace P2P para ver tus direcciones.</div>
-        </div>
+          <div class="collab-field">
+            <input id="peer-name-input" class="skill-input" type="text" placeholder="Tu nombre visible (ej. Enmanuel)">
+          </div>
 
-        <div class="collab-field">
-          <label class="collab-label" for="peer-key-input">Clave privada compartida (misma en ambos PCs)</label>
-          <div class="skill-form-row">
-            <input id="peer-key-input" class="skill-input" type="text" placeholder="Pulsa Generar o pega la clave recibida">
-            <button id="peer-gen-key-btn" class="btn-ghost" type="button">Generar</button>
-            <button id="peer-copy-key-btn" class="btn-ghost" type="button">Copiar</button>
+          <div class="collab-quick-split">
+            <div class="collab-sub-card">
+              <div class="collab-label">1. Invitar a otra persona</div>
+              <div class="skill-form-row">
+                <input id="invite-email-input" class="skill-input" type="email" placeholder="Correo del compañero (opcional)">
+                <button id="invite-create-btn" class="btn-send" type="button">Crear 2FA</button>
+              </div>
+              <div id="invite-result-box" class="collab-device-box hidden">
+                <div class="collab-sub">Código 2FA (pásalo por WhatsApp o voz, 15 min):</div>
+                <div id="invite-2fa-code" class="collab-device-code">000-000</div>
+                <div class="collab-sub">Código de invitación (pásalo por correo):</div>
+                <div id="invite-token-preview" class="collab-urls-box"></div>
+                <div class="skill-form-actions">
+                  <a id="invite-mailto-link" class="btn-ghost" href="#">Enviar por correo ↗</a>
+                  <button id="invite-copy-btn" class="btn-ghost" type="button">Copiar invitación</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="collab-sub-card">
+              <div class="collab-label">2. Tengo una invitación + código 2FA</div>
+              <input id="accept-invite-input" class="skill-input" type="text" placeholder="Pega aquí GMSFT1-...">
+              <div class="skill-form-row">
+                <input id="accept-2fa-input" class="skill-input" type="text" maxlength="7" placeholder="Código 2FA (ej. 482-917)">
+                <button id="accept-invite-btn" class="btn-send" type="button">Vincular</button>
+              </div>
+              <div id="accept-invite-msg" class="skill-form-msg hidden"></div>
+            </div>
           </div>
         </div>
 
         <div class="collab-field">
-          <label class="collab-label" for="peer-url-input">URL del equipo de la otra persona</label>
-          <input id="peer-url-input" class="skill-input" type="text" placeholder="https://100.x.y.z:8793 (Tailscale o IP LAN)">
-        </div>
-
-        <div class="collab-field">
           <label class="collab-label">Carpetas compartidas autorizadas (OneDrive / compartidas)</label>
-          <div class="collab-sub">Solo los archivos dentro de estas carpetas (o en Shared with me) serán visibles para tu par.</div>
+          <div class="collab-sub">Solo los archivos dentro de estas carpetas (o en Shared with me) serán visibles para tu par en modo solo lectura.</div>
           <div class="skill-form-row">
             <input id="peer-folder-input" class="skill-input" type="text" placeholder="C:\Users\...\OneDrive\CarpetaCompartida">
             <button id="peer-add-folder-btn" class="btn-ghost" type="button">+ Añadir</button>
@@ -251,10 +256,38 @@
           </label>
         </div>
 
-        <div class="skill-form-actions">
-          <span id="peer-save-msg" class="skill-form-msg hidden"></span>
-          <button id="peer-save-btn" class="btn-send" type="button">Guardar configuración</button>
-        </div>
+        <details class="collab-help">
+          <summary>Configuración manual avanzada (puerto :8793, clave y URL)</summary>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+            <div class="collab-row-between">
+              <span class="collab-label">Activar enlace P2P (HTTPS :8793)</span>
+              <label class="switch">
+                <input id="peer-enabled-toggle" type="checkbox">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="collab-field">
+              <label class="collab-label">Tus direcciones P2P (Tailscale o LAN)</label>
+              <div id="peer-local-urls" class="collab-urls-box">Activa el enlace P2P para ver tus direcciones.</div>
+            </div>
+            <div class="collab-field">
+              <label class="collab-label" for="peer-key-input">Clave privada compartida</label>
+              <div class="skill-form-row">
+                <input id="peer-key-input" class="skill-input" type="text" placeholder="Se negocia automáticamente al usar 2FA">
+                <button id="peer-gen-key-btn" class="btn-ghost" type="button">Generar</button>
+                <button id="peer-copy-key-btn" class="btn-ghost" type="button">Copiar</button>
+              </div>
+            </div>
+            <div class="collab-field">
+              <label class="collab-label" for="peer-url-input">URL del equipo par</label>
+              <input id="peer-url-input" class="skill-input" type="text" placeholder="https://100.x.y.z:8793">
+            </div>
+            <div class="skill-form-actions">
+              <span id="peer-save-msg" class="skill-form-msg hidden"></span>
+              <button id="peer-save-btn" class="btn-send" type="button">Guardar manual</button>
+            </div>
+          </div>
+        </details>
 
         <div class="skills-section-label">Archivos y adjuntos disponibles en el equipo del par</div>
         <div id="peer-remote-items" class="skills-manage-list">
@@ -436,6 +469,46 @@
       </div>
     </div>
 
+    <!-- Popover B0: Unified "+" Menu (Attach File + Skills / + Mention @) -->
+    <div id="plus-popover" class="popover hidden" role="dialog" aria-label="Añadir archivo, skill o mención">
+      <div class="pop-header">
+        <span class="pop-title">Añadir al mensaje</span>
+      </div>
+      <div class="pop-list">
+        <button id="plus-opt-attach" class="pop-row" type="button">
+          <span class="pop-row-left">
+            <span class="row-icon">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M14.5 9.2l-5.6 5.6a3.2 3.2 0 0 1-4.5-4.5l6.4-6.4a2.1 2.1 0 1 1 3 3l-6.4 6.4a1 1 0 0 1-1.5-1.5l5.4-5.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="pop-row-left" style="flex-direction:column;align-items:flex-start;gap:1px;">
+              <span class="row-name">Adjuntar archivo local</span>
+              <span class="effort-sub">.md, PDF, Word, Excel, imágenes…</span>
+            </span>
+          </span>
+        </button>
+        <button id="plus-opt-skills" class="pop-row" type="button">
+          <span class="pop-row-left">
+            <span class="row-icon" style="font-family:Consolas,monospace;font-weight:700;font-size:13px;">/</span>
+            <span class="pop-row-left" style="flex-direction:column;align-items:flex-start;gap:1px;">
+              <span class="row-name">Insertar Skill (/comando)</span>
+              <span class="effort-sub">Explorar catálogo completo o combinar varias</span>
+            </span>
+          </span>
+          <span class="pop-row-right"><span class="chevron">›</span></span>
+        </button>
+        <button id="plus-opt-mention" class="pop-row" type="button">
+          <span class="pop-row-left">
+            <span class="row-icon" style="font-family:Consolas,monospace;font-weight:700;font-size:13px;">@</span>
+            <span class="pop-row-left" style="flex-direction:column;align-items:flex-start;gap:1px;">
+              <span class="row-name">Etiquetar plugin, persona o archivo (@)</span>
+              <span class="effort-sub">@Gmail, @GoogleDrive, @GoogleCalendar, @GitHub, personas o archivos</span>
+            </span>
+          </span>
+          <span class="pop-row-right"><span class="chevron">›</span></span>
+        </button>
+      </div>
+    </div>
+
     <!-- Popover B: Quick Slash Skills Picker (Searchable Full Catalog) -->
     <div id="skills-popover" class="popover hidden" role="dialog" aria-label="Skills rápidas">
       <div class="pop-header">
@@ -443,7 +516,7 @@
         <button id="open-skills-manager-pop" class="icon-btn" type="button" title="Crear y gestionar skills">Gestionar</button>
       </div>
       <div class="skills-pop-search-wrap">
-        <input id="skills-pop-search" class="skills-pop-search" type="search" placeholder="Buscar skill (ej. copy-edit, pdf, excel, contract)…">
+        <input id="skills-pop-search" class="skills-pop-search" type="search" placeholder="Buscar skill (ej. copy-edit, pdf, excel, outlook)…">
       </div>
       <div id="skills-pop-list" class="pop-list"></div>
     </div>
@@ -455,6 +528,15 @@
         <span class="slash-ac-hint">↑↓ · Enter / Tab</span>
       </div>
       <div id="slash-ac-list" class="slash-ac-list"></div>
+    </div>
+
+    <!-- Inline @ Mention Autocomplete (triggers on @ anywhere inside prompt) -->
+    <div id="at-autocomplete" class="slash-autocomplete hidden" role="listbox" aria-label="Etiquetar persona o archivo">
+      <div class="slash-ac-head">
+        <span id="at-ac-label">Etiquetar persona o fuente (@)</span>
+        <span class="slash-ac-hint">↑↓ · Enter / Tab</span>
+      </div>
+      <div id="at-ac-list" class="slash-ac-list"></div>
     </div>
 
     <!-- Popover C: Interactive Antigravity-style Model, Usage & Weekly Maintenance -->
@@ -564,7 +646,7 @@
         id="agy-input"
         class="composer-input"
         rows="2"
-        placeholder="Escribe / en cualquier parte para insertar skills (puedes combinar varias)…"
+        placeholder="Escribe / para skills, @ para etiquetar personas o archivos, o pide cambios…"
         autocomplete="off"
       ></textarea>
       <div class="composer-bar">
@@ -576,12 +658,12 @@
             class="hidden"
             accept=".md,.markdown,.txt,.pdf,.docx,.doc,.xlsx,.xls,.csv,.json,.xml,.html,.htm,.png,.jpg,.jpeg,.webp,.gif,.mp3,.wav,.m4a,.mp4,.webm,.py,.ts,.js,.tex,.bib,.rtf"
           >
-          <button id="agy-attach-btn" class="btn-tool-icon" type="button" title="Adjuntar archivos (.md, PDF, Word, Excel, imágenes…)">
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-              <path d="M14.5 9.2l-5.6 5.6a3.2 3.2 0 0 1-4.5-4.5l6.4-6.4a2.1 2.1 0 1 1 3 3l-6.4 6.4a1 1 0 0 1-1.5-1.5l5.4-5.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <button id="composer-plus-btn" class="btn-tool-icon" type="button" title="Adjuntar archivos, insertar /skills o etiquetar @personas">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <path d="M10 4.5v11M4.5 10h11" stroke-linecap="round"/>
             </svg>
           </button>
-          <button id="agy-skills-btn" class="btn-tool-icon" type="button" title="Skills (/comandos rápidos)">/</button>
+          <button id="composer-at-btn" class="btn-tool-icon" type="button" title="Etiquetar persona, compañero P2P, correo Outlook o documento (@)">@</button>
           <button id="agy-dictate-btn" class="btn-tool-icon" type="button" title="Dictado por voz (es-ES)">
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
               <rect x="7.5" y="3" width="5" height="9" rx="2.5"/>
@@ -608,7 +690,7 @@
 
   <script src="vendor/markdown-it-14.3.3.min.js"></script>
   <script src="markdown.js?v=65"></script>
-  <script src="app.js?v=70"></script>
-  <script src="agy-ui.js?v=11"></script>
+  <script src="app.js?v=72"></script>
+  <script src="agy-ui.js?v=12d"></script>
 </body>
 </html>

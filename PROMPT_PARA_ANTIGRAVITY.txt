@@ -1,41 +1,31 @@
-PROMPT MAESTRO PARA GOOGLE ANTIGRAVITY (INSTALACIÓN AUTOMÁTICA EN OTRO ORDENADOR)
-===================================================================================
-
-Copia y pega este texto en Google Antigravity junto con el archivo
-Gemini-for-Msft-v11-Portable.zip (o tras descomprimirlo):
-
------------------------------------------------------------------------------------
-Despliega y configura en mi equipo Windows el complemento local "Gemini for Msft v11"
-a partir del paquete adjunto/descomprimido `Gemini-for-Msft-v11-Portable.zip`,
+Despliega y configura en mi equipo Windows el complemento local "Gemini for Msft v12"
+(Word, Excel, PowerPoint y Outlook) a partir del paquete `Gemini-for-Msft-v12-Portable.zip`
+(o del repositorio clonado https://github.com/enmanuelhdzzz/Gemini_for_Msft_local),
 siguiendo estrictamente estas reglas:
 
 1. RESTRICCIONES NO NEGOCIABLES:
    - CERO APIs externas y CERO costes adicionales (NO usar claves de Gemini API,
      AI Studio, OpenAI ni Anthropic). Toda la inferencia debe correr exclusivamente
      a través de mi sesión actual de Google Antigravity (`agy`).
-   - 100% local en `127.0.0.1` (puertos `8791` HTTPS/WSS y `8792` MCP HTTP interno;
-     nunca enlazar a `0.0.0.0`).
+   - 100 % local en `127.0.0.1` (puertos `8791` HTTPS/WSS y `8792` MCP HTTP interno;
+     puerto P2P `:8793` desactivado por defecto).
    - Sin privilegios de administrador (cero UAC): todo en ámbito de usuario (`HKCU`,
      `Cert:\CurrentUser\Root`, `%LOCALAPPDATA%`, `%USERPROFILE%`).
 
 2. PASOS A EJECUTAR EN ORDEN:
-   a) Verifica que existen `node` (v18 o superior) y `agy` (Antigravity CLI).
+   a) Verifica que existen `node` (v18+) y `agy` (Antigravity CLI).
       - Si falta `node`, descarga el zip oficial de Node.js win-x64 en
         `%LOCALAPPDATA%\Programs\nodejs` y añádelo al `PATH` de usuario (sin UAC).
       - Si falta `agy`, instala Antigravity CLI y comprueba que responde `agy models`.
-   b) Descomprime `Gemini-for-Msft-v11-Portable.zip` y ejecuta:
+   b) Descomprime `Gemini-for-Msft-v12-Portable.zip` (si procede) y ejecuta:
       `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "<ruta>\scripts\install-portable.ps1"`
-      (esto instala el ejecutable autocontenido en `C:\Tools\office-live-mcp`,
-      genera y confía un certificado TLS local de 10 años para mi equipo, registra el
-      catálogo de confianza en Office, actualiza mi `mcp_config.json` con copia de
-      seguridad, configura los permisos scoped de `agy`, instala el auto-arranque
-      silencioso y arranca el puente HTTPS).
-   c) Verifica en vivo:
+   c) Verifica en vivo seguridad y funcionamiento:
       - `netstat -ano` confirmando escucha EXCLUSIVA en `127.0.0.1:8791` y `127.0.0.1:8792`.
       - `https://localhost:8791/health` devuelve `"status":"ok"`.
-      - `https://localhost:8791/agy/skills` devuelve las 97 skills integradas.
-      - `https://localhost:8791/agy/models` devuelve los modelos de mi suscripción.
-   d) Al terminar, entrégame un resumen conciso de verificación e indícame cómo abrir
-      el complemento en Word y Excel (`Inicio -> Complementos -> Carpeta compartida
-      -> Gemini for Msft`).
------------------------------------------------------------------------------------
+      - `https://localhost:8791/agy/models` SIN token devuelve `HTTP 401`.
+      - `https://localhost:8791/health` con `Host: evil.com` devuelve `HTTP 403`.
+      - Con el token del panel, `https://localhost:8791/agy/skills` devuelve las 102 skills
+        y `https://localhost:8791/agy/mentions` detecta mis plugins instalados (`@Gmail`, `@GoogleDrive`, etc.).
+   d) Al terminar, entrégame un resumen conciso de verificación e indícame cómo activar
+      el complemento en Word/Excel/PowerPoint (Carpeta compartida) y en Outlook
+      (`https://outlook.cloud.microsoft/mail/inclientstore` -> `manifest.outlook-https.xml`).

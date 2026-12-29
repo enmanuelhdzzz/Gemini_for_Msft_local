@@ -9,7 +9,7 @@ $PackageRoot = Split-Path -Parent $PSScriptRoot
 $CatalogGuid = "{7E3F2A11-93C4-4B5D-8E6F-1A2B3C4D5E6F}"
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "  Gemini for Msft v11 - Instalador Portable (100% Local)" -ForegroundColor Cyan
+Write-Host "  Gemini for Msft v12 - Instalador Portable (100% Local)" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 # 1. Locate Node.js (>= 18)
@@ -105,7 +105,7 @@ $daemonEnvPath = Join-Path $stateDir "daemon.env"
 
 $maintPath = Join-Path $stateDir "maintenance.json"
 if (-not (Test-Path $maintPath)) {
-  @{ lastUpdatedAt = (Get-Date).ToUniversalTime().ToString("o"); version = "1.3.0-gemini-for-msft-v11" } |
+  @{ lastUpdatedAt = (Get-Date).ToUniversalTime().ToString("o"); version = "1.3.0-gemini-for-msft-v12" } |
     ConvertTo-Json | Set-Content -Path $maintPath -Encoding UTF8
 }
 Write-Host "[OK] Entorno local configurado en $stateDir (BRIDGE_TLS=1)" -ForegroundColor Green
@@ -116,9 +116,9 @@ New-Item -ItemType Directory -Force -Path "$localRoot\dist", "$localRoot\addin" 
 Copy-Item -Path "$normDst\dist\*" -Destination "$localRoot\dist\" -Recurse -Force
 Copy-Item -Path "$normDst\addin\*" -Destination "$localRoot\addin\" -Recurse -Force
 
-$keepXml = @("manifest-https.xml", "manifest.word-https.xml", "manifest.excel-https.xml")
+$keepXml = @("manifest-https.xml", "manifest.word-https.xml", "manifest.excel-https.xml", "manifest.outlook-https.xml")
 Get-ChildItem -Path "$localRoot\addin\*.xml" -File | Where-Object { $keepXml -notcontains $_.Name } | Remove-Item -Force
-Write-Host "[OK] Catalogo sincronizado en $localRoot\addin (3 manifiestos limpios)" -ForegroundColor Green
+Write-Host "[OK] Catalogo sincronizado en $localRoot\addin (4 manifiestos limpios: Word, Excel, PowerPoint y Outlook)" -ForegroundColor Green
 
 # 6. Register Office Shared Folder TrustedCatalog in HKCU (Word, Excel & PowerPoint)
 $localAddin = "$localRoot\addin"
@@ -239,4 +239,5 @@ Write-Host "  INSTALACION COMPLETADA - Gemini for Msft listo" -ForegroundColor G
 Write-Host "==========================================================" -ForegroundColor Green
 Write-Host "Siguiente paso:"
 Write-Host "  1. Reinicia Google Antigravity para cargar el servidor MCP."
-Write-Host "  2. Abre Word o Excel -> Inicio -> Complementos -> Carpeta compartida -> Gemini for Msft."
+Write-Host "  2. Word / Excel / PowerPoint -> Inicio -> Complementos -> Carpeta compartida -> Gemini for Msft."
+Write-Host "  3. Outlook (Web/Nuevo) -> https://outlook.cloud.microsoft/mail/inclientstore -> Mis complementos -> subir $localRoot\addin\manifest.outlook-https.xml"
