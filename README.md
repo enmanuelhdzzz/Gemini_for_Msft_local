@@ -1,23 +1,19 @@
 # Gemini for Msft Local (v12)
 
+<p align="center">
+  <img src="./docs/00-portada-v12.jpg" alt="Gemini + Antigravity | Microsoft — Gemini for Msft integrado en PowerPoint, Outlook, Excel y Word" width="900">
+</p>
+
 Alternativa libre y 100 % local estilo **Claude for Microsoft 365** y **Gemini for Microsoft 365**, creada para trabajar directamente dentro de **Microsoft Word**, **Microsoft Excel**, **Microsoft PowerPoint** y **Microsoft Outlook** utilizando tu cuenta de **Google / Gemini a través de Google Antigravity** (sin claves de API externas ni costes adicionales por tokens).
 
 ---
 
-## 🎬 Vídeo Tutorial Demostrativo (v12 · 1080p 60 fps)
+## 🎬 Vídeo Tutorial Demostrativo (v12)
 
-<p align="center">
-  <a href="https://github.com/enmanuelhdzzz/Gemini_for_Msft_local/releases/download/v12.0.0/Gemini_for_Msft_Local_v12_Demo.mp4" title="Ver o descargar vídeo demo oficial de Gemini for Msft Local v12 (1080p 60 fps)">
-    <img src="./docs/00-portada-v12.jpg" alt="▶ Ver vídeo tutorial de Gemini for Msft Local v12 (1080p 60 fps)" width="880">
-  </a>
-</p>
-<p align="center">
-  <strong>▶ <a href="https://github.com/enmanuelhdzzz/Gemini_for_Msft_local/releases/download/v12.0.0/Gemini_for_Msft_Local_v12_Demo.mp4">Ver / Descargar Vídeo Tutorial Full HD 60 fps (34,4 MB)</a></strong> ·
-  <a href="https://github.com/enmanuelhdzzz/Gemini_for_Msft_local/releases/download/v12.0.0/Gemini_for_Msft_Local_v12_Demo_GitHub.mp4">Versión ligera web (6,67 MB)</a>
-</p>
+https://github.com/user-attachments/assets/0229f68f-6075-4534-8a32-3a72b725bb59
 
 > **🤖 Vídeo grabado, editado y producido íntegramente de forma autónoma por IA (0 € en APIs externas):**
-> Todo el vídeo tutorial —la creación de los documentos ficticios de demostración, el control autónomo de escritorio y grabación real en vivo en Windows (**FFmpeg**), el diseño de la portada (**Nano Banana**), el diagrama animado de arquitectura, la locución en español (`es-ES-AlvaroNeural` gratuita vía **Edge TTS**), los zooms automáticos, los subtítulos sincronizados por palabra y el renderizado final a `1920x1080 @ 60 fps` (**Remotion**)— ha sido ejecutado y editado íntegramente por **Google Antigravity** y **Nano Banana**.
+> Grabación real en vivo a velocidad 1× en Windows (**FFmpeg**), diseño de portada y recursos gráficos con **Nano Banana** y **Remotion**, locución limpia en español (`es-ES-AlvaroNeural` gratuita vía **Edge TTS**) y montaje completo orquestado por **Google Antigravity**.
 
 > **Aviso importante sobre el proyecto:**
 > - **Creado con ayuda de IA:** todo este complemento, su puente MCP local, sus scripts, sus controles de seguridad y su documentación han sido diseñados y construidos con ayuda de la IA de **Google Antigravity**.
