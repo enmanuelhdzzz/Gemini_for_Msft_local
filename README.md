@@ -10,10 +10,10 @@ Alternativa libre y 100 % local estilo **Claude for Microsoft 365** y **Gemini f
 
 ## 🎬 Vídeo Tutorial Demostrativo (v12)
 
-https://github.com/user-attachments/assets/0e5e7637-8d8b-4f0e-a006-13135405686a
+https://github.com/user-attachments/assets/2c59e2d0-f443-41fa-becf-874086bf6dac
 
 > **🤖 Vídeo grabado, editado y producido íntegramente de forma autónoma por IA (0 € en APIs externas):**
-> Grabación real en vivo a velocidad 1× en Windows (**FFmpeg**), diseño de portada y recursos gráficos con **Nano Banana** y **Remotion**, locución limpia en español (`en-US-BrianMultilingualNeural`, voz multilingüe natural gratuita vía **Edge TTS**) y montaje completo orquestado por **Google Antigravity**.
+> Grabación real en vivo a velocidad 1× en Windows (**FFmpeg**), diseño de portada y recursos gráficos con **Nano Banana** y **Remotion**, locución limpia en español de España (`es-ES-ElviraNeural` gratuita vía **Edge TTS**) y montaje completo orquestado por **Google Antigravity**.
 
 > **Aviso importante sobre el proyecto:**
 > - **Creado con ayuda de IA:** todo este complemento, su puente MCP local, sus scripts, sus controles de seguridad y su documentación han sido diseñados y construidos con ayuda de la IA de **Google Antigravity**.
