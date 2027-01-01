@@ -8,12 +8,15 @@ Alternativa libre y 100 % local estilo **Claude for Microsoft 365** y **Gemini f
 
 ---
 
-## 🎬 Vídeo Tutorial Demostrativo (v12)
+## 🎬 Vídeo Tutorial Completo en YouTube (v12 · Word, Excel, PowerPoint y Outlook)
 
-https://github.com/user-attachments/assets/2c59e2d0-f443-41fa-becf-874086bf6dac
+[![Ver tutorial completo en YouTube — Gemini for Msft Local v12](./docs/00-portada-v12.jpg)](https://youtu.be/EoPdmpYItp4)
 
-> **🤖 Vídeo grabado, editado y producido íntegramente de forma autónoma por IA (0 € en APIs externas):**
-> Grabación real en vivo a velocidad 1× en Windows (**FFmpeg**), diseño de portada y recursos gráficos con **Nano Banana** y **Remotion**, locución limpia en español de España (`es-ES-ElviraNeural` gratuita vía **Edge TTS**) y montaje completo orquestado por **Google Antigravity**.
+- **Ver en YouTube (sin subtítulos incrustados, 1080p):** **[`https://youtu.be/EoPdmpYItp4`](https://youtu.be/EoPdmpYItp4)**
+- **Descargar MP4 en GitHub Releases (`v12.0.0`):** [Con subtítulos quemados (`Gemini_for_Msft_Local_v12_Tutorial_Full.mp4`)](https://github.com/enmanuelhdzzz/Gemini_for_Msft_local/releases/download/v12.0.0/Gemini_for_Msft_Local_v12_Tutorial_Full.mp4) · [Sin subtítulos (`Gemini_for_Msft_Local_v12_Tutorial_NoSubs.mp4`)](https://github.com/enmanuelhdzzz/Gemini_for_Msft_local/releases/download/v12.0.0/Gemini_for_Msft_Local_v12_Tutorial_NoSubs.mp4)
+
+> **🤖 Vídeo grabado, editado y producido íntegramente con ayuda de IA (0 € en APIs externas):**
+> Grabación real en vivo a velocidad 1× en Windows sobre Word, Excel, PowerPoint y Outlook mediante **Google Antigravity** (`/toma-control` + **FFmpeg**), diseño de portada y recursos con **Nano Banana** y locución generada con IA en español de España.
 
 > **Aviso importante sobre el proyecto:**
 > - **Creado con ayuda de IA:** todo este complemento, su puente MCP local, sus scripts, sus controles de seguridad y su documentación han sido diseñados y construidos con ayuda de la IA de **Google Antigravity**.
