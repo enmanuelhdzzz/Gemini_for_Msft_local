@@ -116,9 +116,20 @@ New-Item -ItemType Directory -Force -Path "$localRoot\dist", "$localRoot\addin" 
 Copy-Item -Path "$normDst\dist\*" -Destination "$localRoot\dist\" -Recurse -Force
 Copy-Item -Path "$normDst\addin\*" -Destination "$localRoot\addin\" -Recurse -Force
 
-$keepXml = @("manifest-https.xml", "manifest.word-https.xml", "manifest.excel-https.xml", "manifest.outlook-https.xml")
+$keepXml = @("manifest.powerpoint-https.xml", "manifest.word-https.xml", "manifest.excel-https.xml", "manifest.outlook-https.xml")
 Get-ChildItem -Path "$localRoot\addin\*.xml" -File | Where-Object { $keepXml -notcontains $_.Name } | Remove-Item -Force
 Write-Host "[OK] Catalogo sincronizado en $localRoot\addin (4 manifiestos limpios: Word, Excel, PowerPoint y Outlook)" -ForegroundColor Green
+
+# 5b. Register Word, Excel & PowerPoint manifests in HKCU WEF\Developer (without wiping existing entries)
+$wefDev = "HKCU:\Software\Microsoft\Office\16.0\WEF\Developer"
+if (-not (Test-Path $wefDev)) { New-Item -Path $wefDev | Out-Null }
+foreach ($xmlName in @("manifest.word-https.xml", "manifest.excel-https.xml", "manifest.powerpoint-https.xml")) {
+  $xmlPath = Join-Path "$normDst\addin" $xmlName
+  if (Test-Path $xmlPath) {
+    Set-ItemProperty -Path $wefDev -Name $xmlPath -Value $xmlPath -Type String -Force
+  }
+}
+Write-Host "[OK] Manifiestos registrados en WEF\Developer (Word, Excel y PowerPoint)" -ForegroundColor Green
 
 # 6. Register Office Shared Folder TrustedCatalog in HKCU (Word, Excel & PowerPoint)
 $localAddin = "$localRoot\addin"

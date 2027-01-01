@@ -25,7 +25,7 @@ https://github.com/user-attachments/assets/2c59e2d0-f443-41fa-becf-874086bf6dac
 ## Novedades principales en v12
 
 - **Soporte nativo para Microsoft Outlook (Web y Escritorio):** lee hilos de correo segmentados, redacta respuestas fundamentadas cruzando datos de tus Word/Excel abiertos y fija el panel con **SupportsPinning** (inspirado en el proyecto Apache-2.0 [`GoogleCloudPlatform/gemini-for-microsoft-365`](https://github.com/GoogleCloudPlatform/gemini-for-microsoft-365)).
-- **102 Skills adaptadas a las 4 aplicaciones:** añadidas 6 skills dedicadas para Outlook (`/draft-reply`, `/summarize-thread`, `/extract-tasks`, `/meeting-brief`, `/polish-email`, `/suspicious-email`), además de las de Word, Excel y PowerPoint.
+- **103 Skills adaptadas a las 4 aplicaciones:** añadidas 6 skills dedicadas para Outlook (`/draft-reply`, `/summarize-thread`, `/extract-tasks`, `/meeting-brief`, `/polish-email`, `/suspicious-email`) y la nueva skill **`/canva-style`** para PowerPoint (presentaciones 16:9 modernas estilo Canva con paleta coherente, tarjetas y jerarquía visual clara).
 - **Botón unificado `+` y menciones `@` (`@plugins`, `@personas`, `@archivos`):** un solo botón `+` agrupa *Adjuntar archivo*, *Insertar Skill (`/`)* y *Etiquetar (`@`)*. Al escribir `@` puedes invocar directamente tus **plugins instalados de Antigravity** (`@Gmail`, `@GoogleDrive`, `@GoogleCalendar`, `@GitHub`, `@Canva`, `@GoogleMaps`), compañeros P2P, contactos de Outlook o documentos abiertos.
 - **Vinculación P2P en 1 clic por correo + código 2FA de 6 dígitos:** conecta dos equipos sin configurar puertos ni claves a mano (invitación `GMSFT1-...` + código 2FA de un solo uso válido 15 min, máximo 5 intentos).
 - **Mantenimiento semanal inteligente con resolución de conflictos:** compara tu versión local con este repositorio de GitHub, adquiere solo las novedades sin perder tus mejoras privadas locales y, si detecta un conflicto con código o skills locales, se detiene y te pregunta antes de sobrescribir.
@@ -35,12 +35,12 @@ https://github.com/user-attachments/assets/2c59e2d0-f443-41fa-becf-874086bf6dac
 
 ## Mini-tutorial visual: cómo funciona en Word, Excel, PowerPoint y Outlook
 
-### 1. Integración nativa en Word, Excel, PowerPoint y Outlook + 102 Skills versátiles
-El complemento detecta automáticamente qué aplicación de Microsoft 365 tienes abierta y adapta sus **6 skills destacadas de inicio** (dentro de un catálogo completo de **102 skills** basadas en [`claude-office-skills/skills`](https://github.com/claude-office-skills/skills) y flujos oficiales de Office):
+### 1. Integración nativa en Word, Excel, PowerPoint y Outlook + 103 Skills versátiles
+El complemento detecta automáticamente qué aplicación de Microsoft 365 tienes abierta y adapta sus **6 skills destacadas de inicio** (dentro de un catálogo completo de **103 skills** basadas en [`claude-office-skills/skills`](https://github.com/claude-office-skills/skills) y flujos oficiales de Office):
 
 - **En Word:** `/check-doc`, `/copy-edit`, `/summarize-contract`, `/flag-issues`, `/industry-overview`, `/storylining` (más revisión de comentarios, APA/Zotero, contratos, etc.).
 - **En Excel:** `/format-pnl`, `/excel-charts`, `/variance-commentary`, `/audit-ledger`, `/three-statement`, `/cashflow-13w` (más modelado financiero, fórmulas dinámicas y auditoría).
-- **En PowerPoint:** `/storylining`, `/ppt-visual`, `/pptx-manipulation`, `/ai-slides`, `/dev-slides`, `/md-slides`.
+- **En PowerPoint:** `/storylining`, `/ppt-visual`, `/pptx-manipulation`, `/ai-slides`, `/dev-slides`, **`/canva-style`** (además de `/md-slides` en el catálogo; puedes combinarlas con `@Canva` si tienes el plugin conectado).
 - **En Outlook:** `/draft-reply`, `/summarize-thread`, `/extract-tasks`, `/meeting-brief`, `/polish-email`, `/suspicious-email`.
 - **Multi-Skill + `/` en cualquier parte:** escribe `/` al principio o en mitad de cualquier frase para combinar varias skills en un mismo prompt (ej.: *`/check-doc y además aplica /copy-edit solo al párrafo 3`*), o crea tus propias skills personalizadas.
 
@@ -59,7 +59,7 @@ El complemento detecta automáticamente qué aplicación de Microsoft 365 tienes
 En el compositor inferior dispones de un botón unificado **`+`** que reúne las tres acciones clave sin recargar la interfaz, más el acceso rápido **`@`**:
 
 - **Adjuntar archivo local:** `.md` (por ejemplo, cuadernos de NotebookLM), PDFs, Word, Excel, CSV o imágenes.
-- **Insertar Skill (`/`):** abre el catálogo completo de 102 skills o combínalas escribiendo `/` en cualquier punto del texto.
+- **Insertar Skill (`/`):** abre el catálogo completo de 103 skills o combínalas escribiendo `/` en cualquier punto del texto.
 - **Etiquetar (`@`):** escribe `@` para autocompletar e inyectar contexto real de:
   - **Tus plugins de Google Antigravity instalados:** `@Gmail`, `@GoogleDrive`, `@GoogleCalendar`, `@GitHub`, `@Canva`, `@GoogleMaps`.
   - **Personas y colaboradores:** tu compañero P2P conectado, remitentes de Outlook o propietarios de *Shared with me*.

@@ -14,7 +14,7 @@
 
 ## 2. Cómo funciona en Word, Excel, PowerPoint y Outlook (Tutorial visual)
 
-### Paso 1 — Abrir el panel y empezar con las 102 Skills adaptadas
+### Paso 1 — Abrir el panel y empezar con las 103 Skills adaptadas
 Abre Word, Excel, PowerPoint u Outlook y pulsa **Gemini for Msft**. El panel detecta automáticamente la aplicación activa y muestra sus **6 skills destacadas**:
 
 ![Gemini for Msft en Microsoft Word](./docs/01-word-panel.jpg)
@@ -30,10 +30,10 @@ Abre Word, Excel, PowerPoint u Outlook y pulsa **Gemini for Msft**. El panel det
 | `/summarize-contract` (resumen) | `/variance-commentary` (varianzas) | `/pptx-manipulation` (edición) | `/extract-tasks` (extraer tareas) |
 | `/flag-issues` (riesgos) | `/audit-ledger` (auditar libro) | `/ai-slides` (crear deck) | `/meeting-brief` (dossier reunión) |
 | `/industry-overview` (síntesis) | `/three-statement` (3 estados) | `/dev-slides` (deck técnico) | `/polish-email` (pulir tono) |
-| `/storylining` (estructura) | `/cashflow-13w` (tesorería 13s) | `/md-slides` (Markdown a slides) | `/suspicious-email` (revisar phishing) |
+| `/storylining` (estructura) | `/cashflow-13w` (tesorería 13s) | `/canva-style` (estilo visual Canva) | `/suspicious-email` (revisar phishing) |
 
 - **Fijar el panel en Outlook:** pulsa el icono de **chincheta** en la esquina superior derecha del panel de Outlook (`SupportsPinning`) para que Gemini for Msft permanezca abierto al cambiar de un correo a otro.
-- **Versatilidad total (102 skills + propias):** pulsa **`Explorar las 102 skills y crear propias`** o usa el menú **`+` → Insertar Skill (`/`)** para buscar por categoría o crear y guardar tus propias skills `/mi-skill`.
+- **Versatilidad total (103 skills + propias):** pulsa **`Explorar las 103 skills y crear propias`** o usa el menú **`+` → Insertar Skill (`/`)** para buscar por categoría o crear y guardar tus propias skills `/mi-skill`.
 - **Autocompletado `/` en cualquier parte y Multi-Skill:** puedes combinar varias skills en un mismo prompt, por ejemplo:
   - `/check-doc y además aplica /copy-edit solo al párrafo 3`
   - `/summarize-thread y luego /extract-tasks comparando las fechas con el Word abierto`

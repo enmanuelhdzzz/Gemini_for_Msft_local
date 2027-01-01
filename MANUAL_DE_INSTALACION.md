@@ -25,7 +25,7 @@
 | `PROMPT_PARA_ANTIGRAVITY.txt` | Prompt maestro listo para pegar en Antigravity para instalación 100 % asistida. |
 | `dist/index.cjs` | Ejecutable Node.js minificado y autocontenido (servidor MCP + puente HTTPS/WSS + backend `agy`). No requiere `npm install`. |
 | `dist/gen-cert.cjs` | Utilidad autocontenida para generar un certificado TLS local único por equipo (validez 10 años). |
-| `addin/` | Interfaz depurada del panel lateral, iconos oficiales de 4 colores y los 4 manifiestos HTTPS limpios (`manifest-https.xml`, `manifest.word-https.xml`, `manifest.excel-https.xml`, `manifest.outlook-https.xml`). |
+| `addin/` | Interfaz depurada del panel lateral, iconos oficiales de 4 colores y los 4 manifiestos HTTPS limpios (`manifest.powerpoint-https.xml`, `manifest.word-https.xml`, `manifest.excel-https.xml`, `manifest.outlook-https.xml`). |
 | `server/` + `package.json` | Código fuente TypeScript completo (incluyendo `server/tools/outlook.ts` y `server/peer-collab.ts`) por si deseas personalizar o recompilar. |
 | `scripts/` | Scripts PowerShell portables (`install-portable.ps1`, `repair-cert.ps1`, `uninstall-portable.ps1`). |
 
@@ -58,14 +58,14 @@ Si ya tienes **Node.js v18+** y **Antigravity CLI (`agy`)** instalados:
 1. **Copia el ejecutable y recursos** a `C:\Tools\office-live-mcp` (ruta personalizable con `-InstallDir`).
 2. **Genera un certificado TLS local de 10 años** (`certs\localhost.pem` + `localhost-key.pem`) con SAN para `localhost`, el nombre del equipo, `127.0.0.1` y `::1`, y lo confía en `Cert:\CurrentUser\Root`.
 3. **Configura HTTPS obligatorio** escribiendo `BRIDGE_TLS=1` en `%USERPROFILE%\.office-live-mcp\daemon.env`.
-4. **Sincroniza el catálogo de complementos** en `%LOCALAPPDATA%\office-live-mcp\addin\` manteniendo únicamente los **4 manifiestos HTTPS limpios** (`manifest-https.xml`, `manifest.word-https.xml`, `manifest.excel-https.xml`, `manifest.outlook-https.xml`) para evitar duplicidades en Office.
+4. **Sincroniza el catálogo de complementos** en `%LOCALAPPDATA%\office-live-mcp\addin\` manteniendo únicamente los **4 manifiestos HTTPS limpios** (`manifest.powerpoint-https.xml`, `manifest.word-https.xml`, `manifest.excel-https.xml`, `manifest.outlook-https.xml`) y registra Word, Excel y PowerPoint en `HKCU\Software\Microsoft\Office\16.0\WEF\Developer` para evitar duplicidades y asegurar que aparezcan en Office.
 5. **Registra el Catálogo de confianza de Office** en `HKCU\Software\Microsoft\Office\16.0\WEF\TrustedCatalogs\{7E3F2A11-93C4-4B5D-8E6F-1A2B3C4D5E6F}` apuntando a `\\localhost\C$\Users\<TU_USUARIO>\AppData\Local\office-live-mcp\addin`.
 6. **Registra el servidor MCP** `office-live-mcp` en `%USERPROFILE%\.gemini\config\mcp_config.json` (creando antes copia de seguridad `mcp_config.json.bak` y respetando cualquier otro servidor MCP previo).
 7. **Configura permisos acotados en `agy`** dentro de `%USERPROFILE%\.gemini\antigravity-cli\settings.json`:
    - `mcp(office-live-mcp/*)`
    - `read_file` restringido únicamente a `%USERPROFILE%\.office-live-mcp\attachments`
 8. **Crea el auto-arranque silencioso** `GeminiForMsftBridge.vbs` en la carpeta `Inicio` de Windows para que el puente HTTPS arranque sin ventanas de consola al encender el PC.
-9. **Inicia el puente en segundo plano** sobre `127.0.0.1:8791` y `127.0.0.1:8792` y verifica `/health` y `/agy/skills` (102 skills).
+9. **Inicia el puente en segundo plano** sobre `127.0.0.1:8791` y `127.0.0.1:8792` y verifica `/health` y `/agy/skills` (103 skills).
 
 ---
 

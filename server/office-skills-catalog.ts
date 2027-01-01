@@ -1006,6 +1006,17 @@ export const BUILTIN_SKILLS: OfficeSkill[] = [
     featuredHosts: ['PowerPoint'],
   },
   {
+    id: 'builtin-canva-style',
+    command: '/canva-style',
+    title: 'Estilo visual Canva',
+    category: 'Presentaciones',
+    description: 'Diseña slides modernas 16:9 con paleta coherente, tarjetas y jerarquía clara.',
+    prompt:
+      'Crea o rediseña las diapositivas con estilo visual tipo Canva: usa una paleta coherente de 2 colores + fondo limpio, tipografía clara (título grande y cuerpo conciso), mucho espacio en blanco y varía los layouts (portada impactante, 2 columnas, 3 tarjetas KPI, cita destacada, pasos numerados). Evita bloques largos de texto, añade notas del orador, revisa solapamientos con verify_slides y, si el usuario etiqueta @Canva, reutiliza sus diseños o activos.',
+    builtin: true,
+    featuredHosts: ['PowerPoint'],
+  },
+  {
     id: 'builtin-md-slides',
     command: '/md-slides',
     title: 'Markdown a diapositivas',
@@ -1014,7 +1025,6 @@ export const BUILTIN_SKILLS: OfficeSkill[] = [
     prompt:
       'Convierte el documento abierto o archivo Markdown adjunto en una secuencia clara de diapositivas (separadas por sección, síntesis de viñetas y sugerencias visuales).',
     builtin: true,
-    featuredHosts: ['PowerPoint'],
   },
   {
     id: 'builtin-html-slides',
